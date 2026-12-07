@@ -9,7 +9,9 @@ import kotlin.math.floor
  * strip the strip is split into `parts` equal parts.
  *
  * Modes: Chase (one part at a time, with a fading trail), Fill (parts light up one after
- * another, then it starts over) and Colour shift (all parts lit, colours move on each step).
+ * another, then it starts over), Colour shift (all parts lit, colours move on each step) and
+ * Pattern (a drum machine: each part is a track, and the steps of the [Pattern] say which tracks
+ * light up, softly or loudly, on each step).
  *
  * Stepping ("Step on"):
  * - Tempo / Kicks: a step every so many beats (speed) or on every kick.
@@ -21,6 +23,11 @@ import kotlin.math.floor
  */
 class SegmentChase : Effect() {
     private val stepper = ChaseStepper()
+    private var patternText: String? = null
+    private var parsed: Pattern? = null
+
+    /** Pattern step playing (0-based), or -1; read by the pattern editor to show where it is. */
+    val patternStep get() = stepper.step
 
     override fun render(ctx: RenderContext, out: IntArray) {
         val n = out.size
@@ -29,7 +36,12 @@ class SegmentChase : Effect() {
         val bySegment = ctx.segmentCount > 1 && ctx.segmentOf.size == n
         val parts = if (bySegment) ctx.segmentCount else p.i("parts").coerceIn(1, n)
         val mode = p.s("mode")
-        stepper.update(ctx, parts, fill = mode == "Fill", allLit = mode == "Colour shift")
+        val pattern = if (mode == "Pattern") {
+            val text = p.s("pattern")
+            if (text != patternText) { patternText = text; parsed = Pattern.parse(text) }
+            parsed
+        } else null
+        stepper.update(ctx, parts, fill = mode == "Fill", allLit = mode == "Colour shift", pattern = pattern)
         val levels = stepper.levels
 
         // ---- colours
@@ -66,6 +78,8 @@ class ChaseStepper {
     var levels = FloatArray(0); private set
     /** Part lit by the current step, or -1 while idle between triggered cycles. */
     var active = -1; private set
+    /** Pattern step playing (0-based), or -1 when not in Pattern mode or idle between cycles. */
+    @Volatile var step = -1; private set
     /** Advances by one on every new step (colour or effect shift). */
     var shift = 0; private set
     /** Identity of the current step, to notice when a new one begins; null = idle. */
@@ -82,13 +96,18 @@ class ChaseStepper {
 
     /**
      * Advances to this frame. [fill]: parts stay lit until all had their turn; [allLit]: every
-     * part is lit (shift modes). Returns true on the frame a new step begins.
+     * part is lit (shift modes). With a [pattern] the steps go through the pattern instead of the
+     * parts (the order and triggered cycles apply to its steps), and each part is a track that
+     * lights at its hit's level. Returns true on the frame a new step begins.
      */
-    fun update(ctx: RenderContext, parts: Int, fill: Boolean, allLit: Boolean): Boolean {
+    fun update(ctx: RenderContext, parts: Int, fill: Boolean, allLit: Boolean, pattern: Pattern? = null): Boolean {
         val p = ctx.p
         if (levels.size != parts) {
             levels = FloatArray(parts); filled = BooleanArray(parts); lastStepKey = Long.MIN_VALUE; active = -1
         }
+        // What a step moves through: the pattern's steps or the parts.
+        val count = pattern?.steps ?: parts
+        if (pattern == null) step = -1
         val order = p.s("order")
 
         // ---- which step are we on? (key identifies it; index is its place in the order)
@@ -124,7 +143,7 @@ class ChaseStepper {
                 val nth = if (elapsed >= 0.0) (elapsed / interval + 1e-6).toLong() else 0L
                 val inCycle = elapsed - nth * interval
                 if (!runStart.isNaN() && elapsed >= 0.0 && nth < burst && inCycle < cycleSec) {
-                    index = (inCycle / (cycleSec / parts) + 1e-6).toLong().coerceIn(0L, parts - 1L)
+                    index = (inCycle / (cycleSec / count) + 1e-6).toLong().coerceIn(0L, count - 1L)
                     key = (runs * 64 + nth) * 4096 + index
                 } else {
                     index = 0; key = null
@@ -143,9 +162,15 @@ class ChaseStepper {
         if (key != lastStepKey) {
             if (key == null) {
                 active = -1 // idle between triggered cycles
+                step = -1
+            } else if (pattern != null) {
+                step = partFor(index, count, order, step)
+                active = -1
+                shift++
+                newStep = true
             } else {
                 val newRun = stepOn.endsWith("runs a cycle") && index == 0L
-                active = partFor(index, parts, order)
+                active = partFor(index, parts, order, active)
                 shift++
                 newStep = true
                 if (fill) {
@@ -161,6 +186,14 @@ class ChaseStepper {
         val trail = p.f("trail").coerceIn(0f, 1f)
         val fadePerSecond = 30f * (1f - trail) * (1f - trail) + 0.8f
         val keep = exp(-fadePerSecond * ctx.dt)
+        if (pattern != null) {
+            // Each track holds its hit's level for the step, then fades with the trail.
+            for (k in 0 until parts) {
+                val hit = if (step >= 0) pattern.hit(k, step).level else 0f
+                levels[k] = maxOf(hit, levels[k] * keep)
+            }
+            return newStep
+        }
         for (k in 0 until parts) {
             val held = when {
                 fill -> filled[k] && active >= 0
@@ -172,8 +205,8 @@ class ChaseStepper {
         return newStep
     }
 
-    /** The part lit on step [index] for the chosen order. */
-    private fun partFor(index: Long, parts: Int, order: String): Int {
+    /** The part (or pattern step) on step [index] for the chosen order; [last]: the one before, or -1. */
+    private fun partFor(index: Long, parts: Int, order: String, last: Int): Int {
         if (parts <= 1) return 0
         return when (order) {
             "Backward" -> parts - 1 - Math.floorMod(index, parts.toLong()).toInt()
@@ -183,9 +216,9 @@ class ChaseStepper {
                 if (k < parts) k else (period - k).toInt()
             }
             "Random" -> {
-                if (active < 0) return FxRandom.source.nextInt(parts)
+                if (last !in 0 until parts) return FxRandom.source.nextInt(parts)
                 var r = FxRandom.source.nextInt(parts - 1)
-                if (r >= active) r++ // never the same part twice in a row
+                if (r >= last) r++ // never the same part twice in a row
                 r
             }
             else -> Math.floorMod(index, parts.toLong()).toInt()

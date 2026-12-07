@@ -23,7 +23,9 @@ source; 10 effects come from WLED; the rest are TouchFx's own.
 - **Colours:** LedFx's 13 gradients, 8 extra palettes, a colour picker. Effects that use their own
   colour (Scan, Filter, Texter, …) switch to the gradient when you pick a palette.
 - **Segment Chase:** lights a group's devices (or parts of a strip) one after another on the beat:
-  chase, fill or colour shift; on tempo, kicks, or one full cycle per kick or beat.
+  chase, fill or colour shift; on tempo, kicks, or one full cycle per kick or beat. **Pattern**
+  mode works like a drum machine: a grid of tracks (devices or parts) and up to 16 steps, each
+  off, soft or loud, edited on its own screen while the light plays it.
 - **Effect Chase:** the same, but the parts show other effects (one per step or per part).
 - **Blend:** one effect over another (e.g. text over a plasma), like LedFx's Blender: Over (mask),
   Mix, Add, Screen, Multiply, Lighten, Darken, with an amount.

@@ -89,6 +89,8 @@ import app.touchfx.effects.EffectInfo
 import app.touchfx.effects.Effects
 import app.touchfx.effects.Palettes
 import app.touchfx.effects.ParamValues
+import app.touchfx.effects.PatternParam
+import app.touchfx.engine.VirtualLogic
 import app.touchfx.effects.Preset
 import app.touchfx.engine.LightEngine
 import app.touchfx.engine.PixelMapper
@@ -301,8 +303,13 @@ fun LightScreen(virtualId: String, onBack: () -> Unit, onOpenWled: (String) -> U
                         Text(" Reset")
                     }
                 }
-                specific.forEach { param ->
-                    ParamControl(param, values) { v -> LightEngine.updateSettings(virtualId) { it.withValue(param.key, v) } }
+                // The pattern only plays in Pattern mode, so it only shows then.
+                val patternTarget = PatternTarget(
+                    virtualId, virtual.name,
+                    VirtualLogic.patternTracks(virtual, devices, values.i("parts"), values.b("mirror")),
+                )
+                specific.filter { it !is PatternParam || values.s("mode") == "Pattern" }.forEach { param ->
+                    ParamControl(param, values, patternTarget) { v -> LightEngine.updateSettings(virtualId) { it.withValue(param.key, v) } }
                 }
             }
 
@@ -629,7 +636,8 @@ private fun ChildEffectSheet(virtualId: String, childId: String, config: Map<Str
                 }) { Text("Reset") }
             }
             // Layout settings (blur, mirror, flip, roll) only apply to the light's main effect.
-            info.params.filter { it.key !in LAYOUT_KEYS && it.key != "gradient_roll" }.forEach { param ->
+            info.params.filter { it.key !in LAYOUT_KEYS && it.key != "gradient_roll" }
+                .filter { it !is PatternParam || values.s("mode") == "Pattern" }.forEach { param ->
                 ParamControl(param, values) { v -> set(param.key, v) }
             }
         }

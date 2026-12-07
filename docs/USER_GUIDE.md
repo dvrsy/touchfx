@@ -71,13 +71,19 @@ These effects are made for groups and for combining effects:
 
 - **Segment Chase** lights the parts of a group one after another, in time with the music
   (on a single strip it splits the strip into **Parts**).
-  - **Mode:** *Chase* (one part at a time), *Fill* (parts light up one after another, then it starts over) or
-    *Colour shift* (all parts lit, colours move along).
+  - **Mode:** *Chase* (one part at a time), *Fill* (parts light up one after another, then it starts over),
+    *Colour shift* (all parts lit, colours move along) or *Pattern* (see below).
   - **Step on:** *Tempo* (steps on the beat), *Kicks* (steps on every bass kick), or *Kick runs a
     cycle* / *Beat runs a cycle*: each kick or beat runs once through all parts, taking **Cycle
     length in beats**.
   - **Speed:** how many steps per beat (e.g. 1 per beat, 4 per beat, or only every 2nd beat).
   - **Order:** forward, backward, bounce or random. **Trail** lets parts fade out.
+  - **Pattern** mode works like a drum machine. Tap **Edit pattern**: each row is a track (a
+    device of the group, or a part of the strip) and each column a step, up to 16. Tap a step to
+    make it loud, again for soft, and once more to switch it off. The light plays the pattern
+    while you edit, and a blue frame shows the step it is on. Speed, Step on, Order and Trail
+    decide how the steps play; with *Kick runs a cycle* each kick plays the pattern once.
+    **Save as scene** keeps the look, pattern included.
 - **Effect Chase** works the same, but the parts show other effects instead of a colour. Choose
   them under **Effects shown in the parts**; they use each light's own saved settings.
 - **Blend** puts one effect over another, e.g. *Texter* (scrolling text) over a plasma. Choose a

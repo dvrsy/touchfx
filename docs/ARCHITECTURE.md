@@ -35,7 +35,7 @@ app's state as `StateFlow`s that the Compose UI observes.
 |---|---|
 | `audio/` | Capture (mic, playback capture), FFT, `AudioAnalyzer` (bands, silence gate, kicks, tempo grid, tap tempo, simulated sound) |
 | `effects/Effects.kt` | The effect catalogue: id, name, category, settings for each effect |
-| `effects/` | Implementations: LedFx 1D ports (`EffectsClassic/Atmospheric/More.kt`), 2D (`Effects2D.kt`, `EffectsLedFx2D.kt`), WLED (`Wled.kt`), `SegmentChase.kt`, `EffectChase.kt`, `Blend.kt`, `ChildEffects.kt`, `PixelFont.kt`, palettes, presets |
+| `effects/` | Implementations: LedFx 1D ports (`EffectsClassic/Atmospheric/More.kt`), 2D (`Effects2D.kt`, `EffectsLedFx2D.kt`), WLED (`Wled.kt`), `SegmentChase.kt` (with `Pattern.kt`, its drum-machine pattern), `EffectChase.kt`, `Blend.kt`, `ChildEffects.kt`, `PixelFont.kt`, palettes, presets |
 | `engine/` | `LightEngine` plus pure, unit-tested logic: `VirtualLogic`, `PixelMapper`, `SceneLogic`, `PlaylistLogic`, `XyPad`, `EffectClock` (the pad's Overall speed per effect), `ViewFilters`, `Backup` |
 | `model/` | `DeviceConfig`, `VirtualConfig`, `Segment`, `EffectSettings`, `Scene`, `Playlist` |
 | `net/` | DDP sender, WLED discovery (mDNS) and JSON API |

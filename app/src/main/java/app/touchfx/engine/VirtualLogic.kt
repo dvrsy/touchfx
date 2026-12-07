@@ -3,6 +3,7 @@ package app.touchfx.engine
 import org.json.JSONArray
 import app.touchfx.model.DeviceConfig
 import app.touchfx.model.EffectSettings
+import app.touchfx.model.Mapping
 import app.touchfx.model.Segment
 import app.touchfx.model.VirtualConfig
 
@@ -92,5 +93,23 @@ object VirtualLogic {
             if (overlap(v.segments[i], v.segments[j])) out += i to j
         }
         return out
+    }
+
+    /**
+     * Names of the tracks a Segment Chase pattern has on [v], the same way the chase splits it:
+     * a group's devices (or panels) when it spans several, otherwise the strip's [parts]. With
+     * Mirror on, the effect draws half the light, so it uses parts too. A device used twice gets
+     * a number ("Shelf", "Shelf 2").
+     */
+    fun patternTracks(v: VirtualConfig, devices: List<DeviceConfig>, parts: Int, mirror: Boolean): List<String> {
+        val bySegment = v.segments.size > 1 && v.mapping != Mapping.COPY && !mirror
+        if (!bySegment) return List(parts.coerceAtLeast(1)) { "Part ${it + 1}" }
+        val seen = HashMap<String, Int>()
+        return v.segments.map { seg ->
+            val name = devices.firstOrNull { it.id == seg.deviceId }?.name ?: "Device"
+            val n = (seen[name] ?: 0) + 1
+            seen[name] = n
+            if (n == 1) name else "$name $n"
+        }
     }
 }

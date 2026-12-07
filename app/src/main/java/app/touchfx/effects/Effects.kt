@@ -170,7 +170,8 @@ object Effects {
         ) + commonParams()) { BpmStrobe() },
         EffectInfo("segment_chase", "Segment Chase", BPM,
             "Lights a group's devices (or parts of a strip) one after another, in time with the beat", listOf(
-            ChoiceParam("mode", "Mode", listOf("Chase", "Fill", "Colour shift"), "Chase"),
+            ChoiceParam("mode", "Mode", listOf("Chase", "Fill", "Colour shift", "Pattern"), "Chase"),
+            PatternParam("pattern", "Pattern"),
             ChoiceParam("step_on", "Step on", SegmentChase.STEP_ON, "Tempo"),
             ChoiceParam("speed", "Speed", SegmentChase.SPEEDS.keys.toList(), "1 per beat"),
             FloatParam("cycle_length", "Cycle length in beats (\"runs a cycle\")", 0.1f, 2f, 0.5f),

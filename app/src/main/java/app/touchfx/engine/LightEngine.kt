@@ -22,6 +22,7 @@ import app.touchfx.effects.Palettes
 import app.touchfx.effects.ParamValues
 import app.touchfx.effects.Preset
 import app.touchfx.effects.RenderContext
+import app.touchfx.effects.SegmentChase
 import app.touchfx.effects.Rgb
 import app.touchfx.effects.blurChannel
 import app.touchfx.effects.frac
@@ -101,6 +102,12 @@ object LightEngine {
 
     private val _audioProblem = MutableStateFlow<String?>(null)
     val audioProblem: StateFlow<String?> = _audioProblem
+
+    /** Pattern step playing per light running Segment Chase (-1 = none), for the pattern editor. */
+    private val patternSteps = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    /** The step [lightId]'s pattern is on (0-based), or -1 if it isn't playing one. */
+    fun patternStep(lightId: String): Int = patternSteps[lightId] ?: -1
 
     /** Latest pixels per virtual id (one per physical pixel), for on-screen previews (~30 fps). */
     private val _previews = MutableStateFlow<Map<String, IntArray>>(emptyMap())
@@ -550,6 +557,8 @@ object LightEngine {
                     val rt = virtualRuntimes.getOrPut(v.id) { VirtualRuntime() }
                     ctx.time = frameTime; ctx.dt = frameDt // a light's Overall speed mustn't leak into the next
                     renderVirtual(v, rt, ctx, master)
+                    val step = (rt.effect as? SegmentChase)?.patternStep ?: -1
+                    if (step >= 0) patternSteps[v.id] = step else patternSteps.remove(v.id)
                     if (v.enabled) {
                         if (PixelMapper.usesPanels(v)) PixelMapper.mapPanels(v, rt.out, buffers)
                         else PixelMapper.map(v, rt.wired, buffers)
@@ -577,6 +586,7 @@ object LightEngine {
                 if (virtualRuntimes.size > virtuals.size) {
                     val ids = virtuals.mapTo(HashSet()) { it.id }
                     virtualRuntimes.keys.retainAll(ids)
+                    patternSteps.keys.retainAll(ids)
                 }
                 if (deviceRuntimes.size > devices.size) {
                     val ids = devices.mapTo(HashSet()) { it.id }

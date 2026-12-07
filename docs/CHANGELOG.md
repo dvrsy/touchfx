@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Segment Chase: new Pattern mode**, like a drum machine. Each device of a group (or part of a
+  strip) is a track; a grid of up to 16 steps says which tracks light up on each step, loud or
+  soft. Tap **Edit pattern** to change it while the light plays it. Speed, Step on, Order and
+  Trail work as in the other modes, and so does the XY pad. The pattern is part of the effect's
+  settings, so presets, scenes ("Save as scene" right in the editor) and backups keep it.
+
 ## TouchFx 0.2.0 (2026-11-27)
 
 - **Fixed:** scenes stopped working after groups were made or their segments changed: a newer

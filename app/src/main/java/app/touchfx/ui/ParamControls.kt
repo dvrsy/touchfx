@@ -56,13 +56,17 @@ import app.touchfx.effects.FloatParam
 import app.touchfx.effects.IntParam
 import app.touchfx.effects.Param
 import app.touchfx.effects.ParamValues
+import app.touchfx.effects.PatternParam
 import app.touchfx.effects.colorToHex
 import app.touchfx.effects.parseColor
 import kotlin.math.roundToInt
 
-/** Renders the right control for an effect setting. */
+/**
+ * Renders the right control for an effect setting. [pattern]: the light a pattern setting plays
+ * on and its track names (without it the editor names tracks "Track 1", "Track 2", …).
+ */
 @Composable
-fun ParamControl(param: Param, values: ParamValues, onChange: (Any) -> Unit) {
+fun ParamControl(param: Param, values: ParamValues, pattern: PatternTarget? = null, onChange: (Any) -> Unit) {
     when (param) {
         is FloatParam -> {
             val v = values.f(param.key).coerceIn(param.min, param.max)
@@ -92,6 +96,7 @@ fun ParamControl(param: Param, values: ParamValues, onChange: (Any) -> Unit) {
         is ChoiceParam -> ChoiceRow(param, values.s(param.key)) { onChange(it) }
         is ColorParam -> ColorRow(param.label, values.color(param.key)) { onChange(it) }
         is EffectListParam -> EffectListRow(param, values.s(param.key)) { onChange(it) }
+        is PatternParam -> PatternRow(param, values.s(param.key), pattern) { onChange(it) }
         is TextParam -> {
             // Re-read when the saved value changes from outside (e.g. a preset).
             val saved = values.s(param.key)
