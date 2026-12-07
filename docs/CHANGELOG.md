@@ -6,7 +6,14 @@
   strip) is a track; a grid of up to 16 steps says which tracks light up on each step, loud or
   soft. Tap **Edit pattern** to change it while the light plays it. Speed, Step on, Order and
   Trail work as in the other modes, and so does the XY pad. The pattern is part of the effect's
-  settings, so presets, scenes ("Save as scene" right in the editor) and backups keep it.
+  settings, so presets, scenes and backups keep it; the editor saves either directly.
+- **New matrix effect Touch Plasma**, played live: tap **Play by touch** and drag on a picture
+  of the light; the plasma's rings spread from under your finger, up to three fingers at once.
+  When you let go the centres stay or drift slowly. It flows on its own, not on the beat; the
+  volume can push it if you like. **Record** counts in 3, 2, 1, keeps what your fingers do for 1 to
+  16 bars and plays it as a loop that follows the tempo; presets and scenes keep the loop.
+- **Effect Chase: Pattern mode** too. The tracks show effects instead of a colour: each track its
+  own effect (*Per part*), or the next effect with every step (*Each step*).
 
 ## TouchFx 0.2.0 (2026-11-27)
 

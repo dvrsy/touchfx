@@ -57,6 +57,8 @@ import app.touchfx.effects.IntParam
 import app.touchfx.effects.Param
 import app.touchfx.effects.ParamValues
 import app.touchfx.effects.PatternParam
+import app.touchfx.effects.PathParam
+import app.touchfx.effects.PlasmaPath
 import app.touchfx.effects.colorToHex
 import app.touchfx.effects.parseColor
 import kotlin.math.roundToInt
@@ -97,6 +99,19 @@ fun ParamControl(param: Param, values: ParamValues, pattern: PatternTarget? = nu
         is ColorParam -> ColorRow(param.label, values.color(param.key)) { onChange(it) }
         is EffectListParam -> EffectListRow(param, values.s(param.key)) { onChange(it) }
         is PatternParam -> PatternRow(param, values.s(param.key), pattern) { onChange(it) }
+        is PathParam -> {
+            val path = remember(values.s(param.key)) { PlasmaPath.parse(values.s(param.key)) }
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(param.label, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        if (path == null) "None: record one under Play by touch" else "${path.bars} bars, plays when you don't touch",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (path != null) TextButton(onClick = { onChange("") }) { Text("Clear") }
+            }
+        }
         is TextParam -> {
             // Re-read when the saved value changes from outside (e.g. a preset).
             val saved = values.s(param.key)

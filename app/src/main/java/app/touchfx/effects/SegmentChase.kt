@@ -21,13 +21,11 @@ import kotlin.math.floor
  *   a burst of that many cycles per kick, slower lets only every 2nd / 4th kick start one.
  *   A new trigger during a pass starts a fresh pass.
  */
-class SegmentChase : Effect() {
+class SegmentChase : Effect(), PatternPlayer {
     private val stepper = ChaseStepper()
-    private var patternText: String? = null
-    private var parsed: Pattern? = null
+    private val patternCache = PatternCache()
 
-    /** Pattern step playing (0-based), or -1; read by the pattern editor to show where it is. */
-    val patternStep get() = stepper.step
+    override val patternStep get() = stepper.step
 
     override fun render(ctx: RenderContext, out: IntArray) {
         val n = out.size
@@ -36,11 +34,7 @@ class SegmentChase : Effect() {
         val bySegment = ctx.segmentCount > 1 && ctx.segmentOf.size == n
         val parts = if (bySegment) ctx.segmentCount else p.i("parts").coerceIn(1, n)
         val mode = p.s("mode")
-        val pattern = if (mode == "Pattern") {
-            val text = p.s("pattern")
-            if (text != patternText) { patternText = text; parsed = Pattern.parse(text) }
-            parsed
-        } else null
+        val pattern = if (mode == "Pattern") patternCache.get(p.s("pattern")) else null
         stepper.update(ctx, parts, fill = mode == "Fill", allLit = mode == "Colour shift", pattern = pattern)
         val levels = stepper.levels
 

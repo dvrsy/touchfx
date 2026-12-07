@@ -81,5 +81,22 @@ class Pattern(val steps: Int, val tracks: List<List<Hit>>) {
     }
 }
 
+/** An effect that plays a [Pattern]; the editor shows the step it is on. */
+interface PatternPlayer {
+    /** Pattern step playing (0-based), or -1 when no pattern plays. */
+    val patternStep: Int
+}
+
+/** Keeps the parsed pattern while its text stays the same, so it isn't read every frame. */
+class PatternCache {
+    private var text: String? = null
+    private var parsed = Pattern.parse("")
+
+    fun get(value: String): Pattern {
+        if (value != text) { text = value; parsed = Pattern.parse(value) }
+        return parsed
+    }
+}
+
 /** A drum-machine pattern (see [Pattern]), edited on its own grid screen. */
 class PatternParam(key: String, label: String, override val default: String = Pattern.DEFAULT) : Param(key, label)

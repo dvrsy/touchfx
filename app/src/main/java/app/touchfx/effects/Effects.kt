@@ -186,7 +186,8 @@ object Effects {
             "Like Segment Chase, but the parts show other effects instead of a colour", listOf(
             EffectListParam("effects", "Effects shown in the parts", "rainbow,fire"),
             ChoiceParam("effect_per", "Which effect a part shows", listOf("Each step", "Per part"), "Each step"),
-            ChoiceParam("mode", "Mode", listOf("Chase", "Fill", "Effect shift"), "Chase"),
+            ChoiceParam("mode", "Mode", listOf("Chase", "Fill", "Effect shift", "Pattern"), "Chase"),
+            PatternParam("pattern", "Pattern"),
             ChoiceParam("step_on", "Step on", SegmentChase.STEP_ON, "Tempo"),
             ChoiceParam("speed", "Speed", SegmentChase.SPEEDS.keys.toList(), "1 per beat"),
             FloatParam("cycle_length", "Cycle length in beats (\"runs a cycle\")", 0.1f, 2f, 0.5f),
@@ -370,6 +371,17 @@ object Effects {
             speed = "X scale", intensity = "Y scale", custom3 = "Sharpness") + twodParams(),
             audioReactive = false) { WledMatrix(WledTartan()) },
 
+        EffectInfo("touch_plasma2d", "Touch Plasma", MATRIX,
+            "A flowing plasma you move live with your fingers", listOf(
+            FloatParam("speed", "Speed", 0f, 1f, 0.3f),
+            FloatParam("density", "Rings (density)", 0f, 1f, 0.35f),
+            FloatParam("flow", "Background flow", 0f, 2f, 0.6f),
+            FloatParam("follow", "Follow (how fast the centres catch up)", 0f, 1f, 0.4f),
+            ChoiceParam("let_go", "When you let go", TouchPlasma2d.LET_GO, "Drift"),
+            FloatParam("music", "Music (volume packs the rings)", 0f, 1f, 0f),
+            PathParam("path", "Recorded loop"),
+            roll,
+        ) + twodParams(), audioReactive = false, touch = true) { TouchPlasma2d() },
         EffectInfo("plasma2d", "Plasma2d", MATRIX, "Flowing plasma that zooms with the music", listOf(
             range(),
             FloatParam("density_vertical", "Vertical density", 0.01f, 0.3f, 0.1f),

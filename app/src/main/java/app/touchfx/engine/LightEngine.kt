@@ -22,7 +22,8 @@ import app.touchfx.effects.Palettes
 import app.touchfx.effects.ParamValues
 import app.touchfx.effects.Preset
 import app.touchfx.effects.RenderContext
-import app.touchfx.effects.SegmentChase
+import app.touchfx.effects.PatternPlayer
+import app.touchfx.effects.Touch
 import app.touchfx.effects.Rgb
 import app.touchfx.effects.blurChannel
 import app.touchfx.effects.frac
@@ -103,8 +104,41 @@ object LightEngine {
     private val _audioProblem = MutableStateFlow<String?>(null)
     val audioProblem: StateFlow<String?> = _audioProblem
 
-    /** Pattern step playing per light running Segment Chase (-1 = none), for the pattern editor. */
+    /** Pattern step playing per light running a pattern (Segment or Effect Chase), for the pattern editor. */
     private val patternSteps = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    /**
+     * Fingers on a light's touch screen, handed to its effect every frame. [seen]: a frame has
+     * used them; [lifted]: the fingers are up, drop them once seen (so even a very quick tap counts).
+     */
+    private class Fingers(val list: List<Touch>, val seen: Boolean = false, val lifted: Boolean = false)
+    private val touches = java.util.concurrent.ConcurrentHashMap<String, Fingers>()
+
+    /** The fingers now on [lightId]'s touch screen (Touch Plasma); empty when none are. */
+    fun setTouches(lightId: String, fingers: List<Touch>) {
+        touches.compute(lightId) { _, old ->
+            when {
+                fingers.isNotEmpty() -> Fingers(fingers)
+                old == null || old.seen -> null
+                else -> Fingers(old.list, lifted = true) // not used by a frame yet: keep it for one
+            }
+        }
+    }
+
+    /** The fingers for [lightId]'s frame now; marks them used. */
+    private fun takeTouches(lightId: String): List<Touch> {
+        var list = emptyList<Touch>()
+        touches.computeIfPresent(lightId) { _, f ->
+            list = f.list
+            if (f.lifted) null else Fingers(f.list, seen = true)
+        }
+        return list
+    }
+
+    /** The steady beat position for recorded loops ([BeatClock]); recording and playback share it. */
+    private val beatClock = BeatClock()
+    @Volatile var loopBeat = 0.0
+        private set
 
     /** The step [lightId]'s pattern is on (0-based), or -1 if it isn't playing one. */
     fun patternStep(lightId: String): Int = patternSteps[lightId] ?: -1
@@ -532,6 +566,8 @@ object LightEngine {
                 ctx.audio = audio
                 ctx.time = (now - startNanos) / 1e9
                 ctx.dt = ((now - lastNanos) / 1e9f).coerceIn(0.001f, 0.1f)
+                ctx.loopBeat = beatClock.update(audio, ctx.dt)
+                loopBeat = ctx.loopBeat
                 val frameTime = ctx.time
                 val frameDt = ctx.dt
                 lastNanos = now
@@ -556,8 +592,10 @@ object LightEngine {
                 for (v in virtuals) {
                     val rt = virtualRuntimes.getOrPut(v.id) { VirtualRuntime() }
                     ctx.time = frameTime; ctx.dt = frameDt // a light's Overall speed mustn't leak into the next
+                    ctx.touches = takeTouches(v.id)
                     renderVirtual(v, rt, ctx, master)
-                    val step = (rt.effect as? SegmentChase)?.patternStep ?: -1
+                    ctx.touches = emptyList()
+                    val step = (rt.effect as? PatternPlayer)?.patternStep ?: -1
                     if (step >= 0) patternSteps[v.id] = step else patternSteps.remove(v.id)
                     if (v.enabled) {
                         if (PixelMapper.usesPanels(v)) PixelMapper.mapPanels(v, rt.out, buffers)
@@ -587,6 +625,7 @@ object LightEngine {
                     val ids = virtuals.mapTo(HashSet()) { it.id }
                     virtualRuntimes.keys.retainAll(ids)
                     patternSteps.keys.retainAll(ids)
+                    touches.keys.retainAll(ids)
                 }
                 if (deviceRuntimes.size > devices.size) {
                     val ids = devices.mapTo(HashSet()) { it.id }

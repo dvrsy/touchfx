@@ -68,7 +68,7 @@ object XyPad {
             "wled_blink" to m("speed"), "wled_blink_rainbow" to m("speed"), "wled_bpm" to m("speed"),
             "wled_lightning" to m("speed"), "wled_blobs" to m("speed"), "wled_octopus" to m("speed"), "wled_soap" to m("speed"),
             "plasmawled" to inv("speed"), "concentric" to m("idle_speed"), "texter2d" to m("speed_option_1"),
-            "equalizer2d" to m("spin_multiplier"), "radial" to m("spin"),
+            "equalizer2d" to m("spin_multiplier"), "radial" to m("spin"), "touch_plasma2d" to m("speed"),
         ),
         PadTarget.SIZE to mapOf(
             "scan" to m("scan_width"), "scan_and_flare" to m("scan_width"), "scan_multi" to m("scan_width"),
@@ -78,7 +78,7 @@ object XyPad {
             "wled_puddlepeak" to m("intensity"), "wled_tartan" to m("speed", "intensity"),
             "plasma2d" to inv("density"), "concentric" to m("gradient_scale"),
             "plasmawled" to inv("stretch_horizontal", "stretch_vertical"),
-            "texter2d" to m("height_percent"), "radial" to inv("source_pixels"),
+            "texter2d" to m("height_percent"), "radial" to inv("source_pixels"), "touch_plasma2d" to inv("density"),
         ),
         PadTarget.INTENSITY to mapOf(
             "energy" to m("sensitivity"), "blade_power_plus" to m("multiplier"),
@@ -90,6 +90,7 @@ object XyPad {
             "texter2d" to m("multiplier"), "wled_blink" to m("intensity"), "wled_lightning" to m("intensity"),
             "wled_gravfreq" to m("intensity"), "wled_blobs" to m("intensity"),
             "concentric" to m("power_multiplier"), "plasmawled" to m("size_multiplication"),
+            "touch_plasma2d" to m("music"),
         ),
     )
 

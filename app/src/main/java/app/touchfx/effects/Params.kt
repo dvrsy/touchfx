@@ -131,6 +131,10 @@ class RenderContext {
      */
     var segmentOf = IntArray(0)
     var segmentCount = 1
+    /** Steady beat position for recorded loops (engine's BeatClock): never jumps, follows the tempo. */
+    var loopBeat = 0.0
+    /** Fingers on this light's touch screen right now, for Touch Plasma. */
+    var touches: List<Touch> = emptyList()
     /** The light's saved settings per effect id, for effects that run other effects. */
     var effectConfigs: Map<String, Map<String, Any>> = emptyMap()
 
@@ -165,6 +169,8 @@ class EffectInfo(
     val audioReactive: Boolean = category != EffectCategory.AMBIENT,
     /** Runs other effects (Effect Chase, Blend); can't be chosen inside such an effect. */
     val composite: Boolean = false,
+    /** Played live by touch: the light's screen offers its touch screen ([RenderContext.touches]). */
+    val touch: Boolean = false,
     val create: () -> Effect,
 ) {
     val is2d get() = category == EffectCategory.MATRIX

@@ -8,10 +8,15 @@ package app.touchfx.effects
  *
  * Which effect a part shows: "Each step" (every new step brings the next effect) or "Per part"
  * (part 1 always effect 1, …). Mode "Effect shift" lights all parts and moves the effects on by
- * one part per step. Stepping is shared with Segment Chase ([ChaseStepper]).
+ * one part per step. Mode "Pattern" plays a [Pattern] like Segment Chase: each part is a track;
+ * "Per part" gives every track its own effect, "Each step" brings the next effect with each step
+ * to the tracks it lights. Stepping is shared with Segment Chase ([ChaseStepper]).
  */
-class EffectChase : Effect() {
+class EffectChase : Effect(), PatternPlayer {
     private val stepper = ChaseStepper()
+    private val patternCache = PatternCache()
+
+    override val patternStep get() = stepper.step
     private val children = ChildEffects()
     /** For "Each step": the chosen-effect index each part was lit with. */
     private var partEffect = IntArray(0)
@@ -26,10 +31,16 @@ class EffectChase : Effect() {
         val bySegment = ctx.segmentCount > 1 && ctx.segmentOf.size == n
         val parts = if (bySegment) ctx.segmentCount else p.i("parts").coerceIn(1, n)
         val mode = p.s("mode")
-        val newStep = stepper.update(ctx, parts, fill = mode == "Fill", allLit = mode == "Effect shift")
+        val pattern = if (mode == "Pattern") patternCache.get(p.s("pattern")) else null
+        val newStep = stepper.update(ctx, parts, fill = mode == "Fill", allLit = mode == "Effect shift", pattern = pattern)
         if (partEffect.size != parts) partEffect = IntArray(parts) { it % ids.size }
-        // Each new step brings the next effect to the part it lights.
-        if (newStep && stepper.active >= 0) partEffect[stepper.active] = Math.floorMod(stepper.shift - 1, ids.size)
+        // Each new step brings the next effect to the part (or the pattern's tracks) it lights.
+        if (newStep) {
+            val next = Math.floorMod(stepper.shift - 1, ids.size)
+            if (pattern != null) {
+                for (k in 0 until parts) if (pattern.hit(k, stepper.step) != Hit.OFF) partEffect[k] = next
+            } else if (stepper.active >= 0) partEffect[stepper.active] = next
+        }
         val perPart = p.s("effect_per") == "Per part"
         fun effectFor(part: Int) = when {
             mode == "Effect shift" -> Math.floorMod(part + stepper.shift, ids.size)

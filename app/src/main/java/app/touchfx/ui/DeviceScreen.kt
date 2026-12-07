@@ -2,6 +2,7 @@ package app.touchfx.ui
 
 import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.TouchApp
 import app.touchfx.effects.EffectListParam
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -58,6 +59,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -129,6 +131,8 @@ fun LightScreen(virtualId: String, onBack: () -> Unit, onOpenWled: (String) -> U
     var editingChild by remember { mutableStateOf<String?>(null) }
     var showPad by remember { mutableStateOf(false) }
     if (showPad) XyPadScreen(onDismiss = { showPad = false }, lightId = virtualId)
+    var showTouch by remember { mutableStateOf(false) }
+    if (showTouch) TouchScreen(virtualId, onDismiss = { showTouch = false })
     val scope = rememberCoroutineScope()
 
     Scaffold(
@@ -291,6 +295,14 @@ fun LightScreen(virtualId: String, onBack: () -> Unit, onOpenWled: (String) -> U
                 }
             }
 
+            // ---- effects played live by touch
+            if (info.touch) {
+                Button(shape = TouchShapes.control, onClick = { showTouch = true }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                    Icon(Icons.Rounded.TouchApp, null, Modifier.size(18.dp))
+                    Text("  Play by touch")
+                }
+            }
+
             // ---- effect settings
             val specific = info.params.filter { it.key !in LAYOUT_KEYS && it.key != "gradient_roll" && (it.key != toggle || !info.usesGradient) }
             if (specific.isNotEmpty()) {
@@ -305,7 +317,7 @@ fun LightScreen(virtualId: String, onBack: () -> Unit, onOpenWled: (String) -> U
                 }
                 // The pattern only plays in Pattern mode, so it only shows then.
                 val patternTarget = PatternTarget(
-                    virtualId, virtual.name,
+                    virtualId, virtual.name, info.name,
                     VirtualLogic.patternTracks(virtual, devices, values.i("parts"), values.b("mirror")),
                 )
                 specific.filter { it !is PatternParam || values.s("mode") == "Pattern" }.forEach { param ->
@@ -399,25 +411,8 @@ fun LightScreen(virtualId: String, onBack: () -> Unit, onOpenWled: (String) -> U
         }
     }
 
-    if (showSave) {
-        var name by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showSave = false },
-            title = { Text("Save preset") },
-            text = {
-                Column {
-                    Text("Saves the current ${info.name} settings and colours.", style = MaterialTheme.typography.bodySmall)
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = name, onValueChange = { name = it.take(32) }, singleLine = true, label = { Text("Name") })
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = name.isNotBlank(), onClick = {
-                    LightEngine.savePreset(name.trim(), virtual.settings); showSave = false
-                }) { Text("Save") }
-            },
-            dismissButton = { TextButton(onClick = { showSave = false }) { Text("Cancel") } },
-        )
+    if (showSave) SavePresetDialog(info.name, onDismiss = { showSave = false }) { name ->
+        LightEngine.savePreset(name, virtual.settings)
     }
 
     if (confirmDelete) {
@@ -606,6 +601,27 @@ private fun MatrixSection(virtual: VirtualConfig) {
             modifier = Modifier.padding(top = 6.dp),
         )
     }
+}
+
+/** Asks for a name and saves the light's current settings of effect [effectName] as a preset. */
+@Composable
+fun SavePresetDialog(effectName: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Save preset") },
+        text = {
+            Column {
+                Text("Saves the current $effectName settings and colours.", style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(value = name, onValueChange = { name = it.take(32) }, singleLine = true, label = { Text("Name") })
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank(), onClick = { onSave(name.trim()); onDismiss() }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 /**

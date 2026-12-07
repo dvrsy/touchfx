@@ -28,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,7 +53,7 @@ import app.touchfx.effects.PatternParam
 import app.touchfx.engine.LightEngine
 
 /** Which light a pattern plays on and the names of its tracks (see VirtualLogic.patternTracks). */
-data class PatternTarget(val lightId: String, val lightName: String, val tracks: List<String>)
+data class PatternTarget(val lightId: String, val lightName: String, val effectName: String, val tracks: List<String>)
 
 private fun hitColor(h: Hit): Color = when (h) {
     Hit.OFF -> TouchColors.ledOff
@@ -91,7 +90,7 @@ fun PatternRow(param: PatternParam, value: String, target: PatternTarget?, onCha
 /**
  * The drum-machine grid: one row per track (device or part), one column per step. A tap turns a
  * step loud, then soft, then off. Changes go to the light straight away, so it plays what you
- * edit; "Save as scene" keeps the look with the pattern.
+ * edit; Preset and Scene save the look with the pattern.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,7 +99,11 @@ fun PatternEditorScreen(initial: String, target: PatternTarget?, onChange: (Stri
     val tracks = target?.tracks ?: List(pattern.tracks.size.coerceAtLeast(1)) { "Track ${it + 1}" }
     var playing by remember { mutableIntStateOf(-1) }
     var showSaveScene by remember { mutableStateOf(false) }
+    var showSavePreset by remember { mutableStateOf(false) }
     if (showSaveScene) SaveSceneDialog(onDismiss = { showSaveScene = false })
+    if (showSavePreset && target != null) SavePresetDialog(target.effectName, onDismiss = { showSavePreset = false }) { name ->
+        LightEngine.virtuals.value.firstOrNull { it.id == target.lightId }?.let { LightEngine.savePreset(name, it.settings) }
+    }
     if (target != null) LaunchedEffect(target.lightId) {
         while (true) withFrameNanos { playing = LightEngine.patternStep(target.lightId) }
     }
@@ -112,7 +115,6 @@ fun PatternEditorScreen(initial: String, target: PatternTarget?, onChange: (Stri
                 TopAppBar(
                     title = { Text(if (target != null) "Pattern · ${target.lightName}" else "Pattern") },
                     navigationIcon = { IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "Close the pattern") } },
-                    actions = { TextButton(onClick = { showSaveScene = true }) { Text("Save as scene") } },
                 )
             },
         ) { padding ->
@@ -170,11 +172,18 @@ fun PatternEditorScreen(initial: String, target: PatternTarget?, onChange: (Stri
                     OutlinedButton(shape = TouchShapes.control, onClick = { set(Pattern.empty(pattern.steps, pattern.tracks.size)) }) { Text("Clear") }
                     OutlinedButton(shape = TouchShapes.control, onClick = { set(Pattern.parse(Pattern.DEFAULT).withSteps(pattern.steps)) }) { Text("Example") }
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (target != null) {
+                        OutlinedButton(shape = TouchShapes.control, onClick = { showSavePreset = true }) { Text("Save as preset") }
+                    }
+                    OutlinedButton(shape = TouchShapes.control, onClick = { showSaveScene = true }) { Text("Save as scene") }
+                }
                 Text(
                     "Each row is a track: a device of the group, or a part of the strip. Tap a step to make it " +
                         "loud, tap again for soft, and once more to switch it off. The light plays the pattern " +
                         "while you edit; the blue frame shows the step it is on. Speed, Step on, Order and Trail " +
-                        "in the effect's settings decide how the steps play, and the XY pad works as usual.",
+                        "in the effect's settings decide how the steps play, and the XY pad works as usual. " +
+                        "A preset keeps this effect's settings with the pattern; a scene keeps the look of your lights.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

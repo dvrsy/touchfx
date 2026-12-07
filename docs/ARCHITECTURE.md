@@ -15,6 +15,13 @@ LightEngine: for each light (virtual) ─► its effect (+ XY pad overlay) ─�
 `LightEngine` (`engine/LightEngine.kt`) runs the loop on its own thread at 60 fps and holds the
 app's state as `StateFlow`s that the Compose UI observes.
 
+Screens that play a light live talk to the loop directly: the touch screen (effects marked
+`touch`, e.g. Touch Plasma) sets the fingers with `LightEngine.setTouches`, which every frame hands
+to that light's effect as `RenderContext.touches` (2D effects turn them into image coordinates with
+`Effect2D.imagePoint`); the pattern editor reads the step being played with
+`LightEngine.patternStep` (effects playing a pattern implement `PatternPlayer`). Patterns are plain
+text settings of their effect, so presets, scenes and backups carry them unchanged.
+
 ## Data model
 
 - **Device** (`DeviceConfig`): a physical output: WLED controller (host, LED count) or preview strip.
@@ -35,8 +42,8 @@ app's state as `StateFlow`s that the Compose UI observes.
 |---|---|
 | `audio/` | Capture (mic, playback capture), FFT, `AudioAnalyzer` (bands, silence gate, kicks, tempo grid, tap tempo, simulated sound) |
 | `effects/Effects.kt` | The effect catalogue: id, name, category, settings for each effect |
-| `effects/` | Implementations: LedFx 1D ports (`EffectsClassic/Atmospheric/More.kt`), 2D (`Effects2D.kt`, `EffectsLedFx2D.kt`), WLED (`Wled.kt`), `SegmentChase.kt` (with `Pattern.kt`, its drum-machine pattern), `EffectChase.kt`, `Blend.kt`, `ChildEffects.kt`, `PixelFont.kt`, palettes, presets |
-| `engine/` | `LightEngine` plus pure, unit-tested logic: `VirtualLogic`, `PixelMapper`, `SceneLogic`, `PlaylistLogic`, `XyPad`, `EffectClock` (the pad's Overall speed per effect), `ViewFilters`, `Backup` |
+| `effects/` | Implementations: LedFx 1D ports (`EffectsClassic/Atmospheric/More.kt`), 2D (`Effects2D.kt`, `EffectsLedFx2D.kt`), WLED (`Wled.kt`), `SegmentChase.kt` (with `Pattern.kt`, its drum-machine pattern), `TouchPlasma.kt` (played live by touch, with `PlasmaPath.kt`: recorded finger loops timed in beats), `EffectChase.kt`, `Blend.kt`, `ChildEffects.kt`, `PixelFont.kt`, palettes, presets |
+| `engine/` | `LightEngine` plus pure, unit-tested logic: `VirtualLogic`, `PixelMapper`, `SceneLogic`, `PlaylistLogic`, `XyPad`, `EffectClock` (the pad's Overall speed per effect), `BeatClock` (steady beat position for recorded loops), `ViewFilters`, `Backup` |
 | `model/` | `DeviceConfig`, `VirtualConfig`, `Segment`, `EffectSettings`, `Scene`, `Playlist` |
 | `net/` | DDP sender, WLED discovery (mDNS) and JSON API |
 | `service/` | Foreground service, phone-audio consent screen |

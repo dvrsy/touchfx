@@ -22,6 +22,28 @@ fun twodParams() = listOf(
  */
 abstract class Effect2D : Effect() {
     private var image = IntArray(0)
+    // How the image maps onto the light this frame (see render), for imagePoint.
+    private var tRot = 0; private var tFlipH = false; private var tFlipV = false
+    private var tTw = 1; private var tTh = 1; private var tRw = 1; private var tRh = 1
+
+    /**
+     * Where a point of the light as you see it ([u] left → right, [v] top → bottom, 0..1) lies in
+     * the image [draw] paints (0..1 each way), taking rotation and flips into account. Only valid
+     * inside [draw].
+     */
+    protected fun imagePoint(u: Float, v: Float): Pair<Float, Float> {
+        val x = u.coerceIn(0f, 1f) * (tTw - 1); val y = v.coerceIn(0f, 1f) * (tTh - 1)
+        var fx: Float; var fy: Float
+        when (tRot) {
+            1 -> { fx = tRw - 1 - y; fy = x }
+            2 -> { fx = tRw - 1 - x; fy = tRh - 1 - y }
+            3 -> { fx = y; fy = tRh - 1 - x }
+            else -> { fx = x; fy = y }
+        }
+        if (tFlipH) fx = tRw - 1 - fx
+        if (tFlipV) fy = tRh - 1 - fy
+        return (if (tRw > 1) fx / (tRw - 1) else 0.5f) to (if (tRh > 1) fy / (tRh - 1) else 0.5f)
+    }
 
     /** Draws the effect into [img] (`w*h`, row-major, 0xRRGGBB, cleared to black). */
     abstract fun draw(ctx: RenderContext, img: IntArray, w: Int, h: Int)
@@ -39,6 +61,7 @@ abstract class Effect2D : Effect() {
         val rh = if (rot == 1 || rot == 3) tw else th
 
         if (image.size != rw * rh) image = IntArray(rw * rh) else image.fill(0)
+        tRot = rot; tFlipH = flipH; tFlipV = flipV; tTw = tw; tTh = th; tRw = rw; tRh = rh
         draw(ctx, image, rw, rh)
 
         for (y in 0 until th) for (x in 0 until tw) {

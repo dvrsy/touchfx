@@ -90,4 +90,29 @@ class EffectChaseTest {
         assertEquals(listOf("fire"), EffectChase.usableEffects("effect_chase, plasma2d,fire,unknown,fire", matrix = false))
         assertEquals(listOf("plasma2d", "fire"), EffectChase.usableEffects("effect_chase,plasma2d,fire", matrix = true))
     }
+
+    // ---------------------------------------------------------------- Pattern mode
+
+    @Test
+    fun patternPerPartEveryTrackShowsItsOwnEffect() {
+        // Tracks 1 and 3 get Single Color (green), track 2 Gradient (red).
+        assertEquals(
+            listOf(listOf(green, 0, green), listOf(0, red, 0), listOf(green, red, 0)),
+            run(mapOf("mode" to "Pattern", "effect_per" to "Per part", "pattern" to "X.X|.XX|X.."), 3),
+        )
+    }
+
+    @Test
+    fun patternEachStepBringsTheNextEffectToTheTracksItLights() {
+        assertEquals(
+            listOf(listOf(green, 0, green), listOf(0, red, 0), listOf(green, green, 0)),
+            run(mapOf("mode" to "Pattern", "pattern" to "X.X|.XX|X.."), 3),
+        )
+    }
+
+    @Test
+    fun patternSoftStepsAreDimmer() {
+        val soft = run(mapOf("mode" to "Pattern", "effect_per" to "Per part", "pattern" to "o"), 1)[0][0]
+        assertTrue("soft green ${Integer.toHexString(soft)}", soft in 1 until green && soft and 0xFF00FF == 0)
+    }
 }

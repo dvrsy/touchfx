@@ -83,13 +83,36 @@ These effects are made for groups and for combining effects:
     make it loud, again for soft, and once more to switch it off. The light plays the pattern
     while you edit, and a blue frame shows the step it is on. Speed, Step on, Order and Trail
     decide how the steps play; with *Kick runs a cycle* each kick plays the pattern once.
-    **Save as scene** keeps the look, pattern included.
+    **Save as preset** keeps the effect's settings with the pattern; **Save as scene** keeps the
+    look of your lights, pattern included.
 - **Effect Chase** works the same, but the parts show other effects instead of a colour. Choose
-  them under **Effects shown in the parts**; they use each light's own saved settings.
+  them under **Effects shown in the parts**; they use each light's own saved settings. In Pattern
+  mode, **Which effect a part shows** set to *Per part* gives every track its own effect (track 1
+  the first, track 2 the second, …); *Each step* brings the next effect with every step.
 - **Blend** puts one effect over another, e.g. *Texter* (scrolling text) over a plasma. Choose a
   **Background effect** and a **Foreground effect**, a **Blend mode** and the **Amount**.
 
-## 6. Scenes and playlists
+## 6. Touch Plasma
+
+**Touch Plasma** is a matrix effect you play with your fingers. Choose it for a matrix or a group
+of panels and tap **Play by touch**: the screen shows the light as it looks now.
+
+- Touch and drag: the plasma's rings spread from under your finger. Up to three fingers make three
+  centres whose waves run through each other.
+- **Follow** sets how quickly the centres catch up with your fingers; **When you let go** keeps
+  them where they are (*Stay*) or lets them wander slowly (*Drift*).
+- **Speed**, **Rings** and **Background flow** shape the plasma. It flows on its own, not on the
+  beat; **Music** lets the volume pack the rings closer. The settings are below the picture, so you
+  can change them while playing, and the XY pad works too (Speed, Size, Intensity).
+- **Record a loop:** choose how many **Bars** (1 to 16) and tap **Record**. The next beats count
+  in **3, 2, 1** over the picture; recording starts on the beat after "1" and stops by itself
+  after that many bars; then the plasma plays what your fingers did
+  as a loop, in time with the music, faster or slower as the tempo changes. Touch the light to take
+  over; let go and the loop carries on. **Stop** while recording brings back the previous loop,
+  **Clear** removes it. Without music, use tap tempo (Audio tab), or the recording waits for a beat.
+- **Save current** (presets) and scenes keep the loop with the other settings.
+
+## 7. Scenes and playlists
 
 A scene saves the look of several lights and brings it back with one tap.
 
@@ -111,7 +134,7 @@ let go.
 The filter chips at the top show only normal scenes, hold-to-play scenes or playlists (on the
 Lights tab: only lights or only groups).
 
-## 7. XY pad
+## 8. XY pad
 
 The XY pad changes the running effects live by dragging a finger. Open it from:
 
@@ -140,7 +163,7 @@ The centre leaves everything as saved. Close to the centre nothing changes, smal
 little, and towards the edges a setting goes to its minimum or maximum. Lifting your finger
 returns to normal unless **Hold position** is on. Nothing is saved.
 
-## 8. Audio
+## 9. Audio
 
 On the **Audio** tab, choose what the lights listen to:
 
@@ -153,7 +176,7 @@ On the **Audio** tab, choose what the lights listen to:
 **Silence threshold:** lights stay dark while the level is below the marker. Set it just above the
 background noise. **Sensitivity:** raise it for quiet rooms or low phone volume.
 
-## 9. Backup and restore
+## 10. Backup and restore
 
 **⋮ → Back up to file…** saves all devices, lights, groups, scenes, your presets and settings as
 one JSON file. **⋮ → Restore from file…** loads it again (it replaces the current setup).
