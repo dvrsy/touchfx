@@ -37,6 +37,7 @@ import app.touchfx.model.Scene
 import app.touchfx.model.SceneKind
 import app.touchfx.model.VirtualConfig
 import app.touchfx.net.DdpSender
+import app.touchfx.net.DeviceMonitor
 import java.net.InetAddress
 import java.util.UUID
 import kotlin.math.abs
@@ -56,6 +57,10 @@ object LightEngine {
 
     private lateinit var prefs: SharedPreferences
     private lateinit var capture: AudioCapture
+    private lateinit var monitor: DeviceMonitor
+
+    /** Whether each WLED device can be reached, by device id; empty while the engine is stopped. */
+    val deviceStatus: StateFlow<Map<String, DeviceStatus>> get() = monitor.status
     private val analyzer = AudioAnalyzer()
     private val main = Handler(Looper.getMainLooper())
 
@@ -164,6 +169,7 @@ object LightEngine {
         if (::prefs.isInitialized) return
         prefs = context.getSharedPreferences("engine", Context.MODE_PRIVATE)
         capture = AudioCapture(context, analyzer)
+        monitor = DeviceMonitor(context.applicationContext) { _devices.value }
         load()
     }
 
@@ -175,6 +181,7 @@ object LightEngine {
         loopRunning = true
         _running.value = true
         restartCapture()
+        monitor.start()
         thread = Thread({ loop() }, "light-engine").apply {
             priority = Thread.MAX_PRIORITY
             start()
@@ -187,6 +194,7 @@ object LightEngine {
         loopRunning = false
         thread?.join(1000)
         thread = null
+        monitor.stop()
         capture.stop()
         _running.value = false
         _audio.value = AudioFrame.EMPTY
@@ -542,9 +550,6 @@ object LightEngine {
     private class DeviceRuntime {
         var pixels = IntArray(0)
         var covered = false
-        var host = ""
-        var address: InetAddress? = null
-        var nextResolveNanos = 0L
     }
 
     private fun loop() {
@@ -580,6 +585,7 @@ object LightEngine {
                 lastNanos = now
 
                 val devices = _devices.value
+                val targets = monitor.targets
                 val virtuals = _virtuals.value
                 val paused = _paused.value
                 val master = _masterBrightness.value
@@ -627,7 +633,7 @@ object LightEngine {
                 // fall back to their own WLED effects.
                 for (dev in devices) {
                     val rt = deviceRuntimes[dev.id] ?: continue
-                    if (rt.covered && dev.kind == DeviceKind.WLED && dev.id !in paused) sendDevice(dev, rt, sender, now)
+                    if (rt.covered && dev.kind == DeviceKind.WLED && dev.id !in paused) sendDevice(dev, rt, sender, targets)
                 }
 
                 if (virtualRuntimes.size > virtuals.size) {
@@ -749,22 +755,16 @@ object LightEngine {
         if (serpentine) PixelMapper.wire(rt.out, v.rows, true, rt.wired)
     }
 
-    private fun sendDevice(dev: DeviceConfig, rt: DeviceRuntime, sender: DdpSender, now: Long) {
-        if (rt.host != dev.host) {
-            rt.host = dev.host
-            rt.address = null
-            rt.nextResolveNanos = 0
-        }
-        if (rt.address == null && now >= rt.nextResolveNanos) {
-            rt.address = runCatching { InetAddress.getByName(dev.host) }.getOrNull()
-            if (rt.address == null) rt.nextResolveNanos = now + 5_000_000_000L
-        }
-        val addr = rt.address ?: return
+    /**
+     * Sends [dev]'s frame, but only to an address [DeviceMonitor] found on a network the phone is
+     * directly connected to: never over mobile data, and never waiting for a name lookup here.
+     */
+    private fun sendDevice(dev: DeviceConfig, rt: DeviceRuntime, sender: DdpSender, targets: Map<String, InetAddress>) {
+        val addr = targets[dev.id] ?: return
         try {
             sender.send(addr, rt.pixels)
         } catch (e: Exception) {
-            rt.address = null
-            rt.nextResolveNanos = now + 2_000_000_000L
+            // Unreachable for now (e.g. the network just changed); the monitor sorts it out.
         }
     }
 

@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.touchfx.engine.DeviceReach
 import kotlinx.coroutines.launch
 import app.touchfx.engine.LightEngine
 import app.touchfx.model.DeviceConfig
@@ -65,6 +66,7 @@ import app.touchfx.net.WledDiscovery
 fun DevicesScreen(padding: PaddingValues, onOpenWled: (String) -> Unit) {
     val devices by LightEngine.devices.collectAsStateWithLifecycle()
     val virtuals by LightEngine.virtuals.collectAsStateWithLifecycle()
+    val status by LightEngine.deviceStatus.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<DeviceConfig?>(null) }
 
     LazyColumn(
@@ -98,6 +100,7 @@ fun DevicesScreen(padding: PaddingValues, onOpenWled: (String) -> Unit) {
             DeviceCard(
                 device = device,
                 virtuals = virtuals,
+                warning = DeviceReach.deviceWarning(status[device.id]),
                 onEdit = { editing = device },
                 onOpenWled = { onOpenWled(device.id) },
             )
@@ -108,7 +111,7 @@ fun DevicesScreen(padding: PaddingValues, onOpenWled: (String) -> Unit) {
 }
 
 @Composable
-private fun DeviceCard(device: DeviceConfig, virtuals: List<VirtualConfig>, onEdit: () -> Unit, onOpenWled: () -> Unit) {
+private fun DeviceCard(device: DeviceConfig, virtuals: List<VirtualConfig>, warning: String?, onEdit: () -> Unit, onOpenWled: () -> Unit) {
     val users = virtuals.filter { v -> v.segments.any { it.deviceId == device.id } }
     val active = users.filter { it.enabled }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
@@ -137,6 +140,9 @@ private fun DeviceCard(device: DeviceConfig, virtuals: List<VirtualConfig>, onEd
                     style = MaterialTheme.typography.labelSmall,
                     color = if (active.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                 )
+                if (warning != null) {
+                    Text(warning, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                }
             }
             if (device.kind == DeviceKind.WLED) {
                 IconButton(onClick = onOpenWled) { Icon(Icons.Rounded.Language, "Open WLED") }

@@ -216,6 +216,11 @@ one JSON file. **⋮ → Restore from file…** loads it again (it replaces the 
 - **Nothing happens:** tap **Start**; check that the light is switched on and the Audio tab shows
   "Listening", not "Silence" (lower the silence threshold).
 - **WLED not found:** same Wi‑Fi? Add it by IP address (shown in the WLED app or your router).
+- **"Offline" under a device or light:** the WLED controller doesn't answer: is it switched on,
+  and is its address still right? The warning appears after two missed checks, about 20 seconds.
+- **"Not on this network · nothing is sent":** the phone isn't connected to the network that
+  device is on (for example you're away from home on mobile data). TouchFx then sends it nothing,
+  so it doesn't use mobile data. It works over Wi-Fi, Ethernet and the phone's own hotspot.
 - **Matrix looks scrambled:** check **Rows**, **Zig-zag wiring** and, for groups, **Side by side** /
   **Stacked**, using the Matrix test effect.
 - **Running in the background:** TouchFx keeps running with the screen off and shows a

@@ -15,6 +15,14 @@ LightEngine: for each light (virtual) ─► its effect (+ XY pad overlay) ─�
 `LightEngine` (`engine/LightEngine.kt`) runs the loop on its own thread at 60 fps and holds the
 app's state as `StateFlow`s that the Compose UI observes.
 
+The loop never waits for the network. `DeviceMonitor` (`net/`), started and stopped with the
+engine, looks up the devices' addresses on its own thread and hands the loop only those that lie on
+a network the phone is directly connected to (Wi-Fi, Ethernet, its own hotspot; never mobile data),
+so frames can't leak out over mobile data away from home. It also asks each WLED for
+`/json/info` every 10 seconds; `LightEngine.deviceStatus` shows the result on the Devices and Lights
+tabs. The rules (subnets, when a device counts as offline, the warning texts) are in
+`engine/DeviceReach.kt`.
+
 Screens that play a light live talk to the loop directly: the touch screen (effects with a
 `touchHint`, e.g. Touch Plasma or Paint) sets the fingers with `LightEngine.setTouches`, which every frame hands
 to that light's effect as `RenderContext.touches` (2D effects turn them into image coordinates with
@@ -45,9 +53,9 @@ touch screen writes it into the `canvas` setting.
 | `audio/` | Capture (mic, playback capture), FFT, `AudioAnalyzer` (bands, silence gate, kicks, tempo grid, tap tempo, simulated sound) |
 | `effects/Effects.kt` | The effect catalogue: id, name, category, settings for each effect |
 | `effects/` | Implementations: LedFx 1D ports (`EffectsClassic/Atmospheric/More.kt`), 2D (`Effects2D.kt`, `EffectsLedFx2D.kt`), WLED (`Wled.kt`), `SegmentChase.kt` (with `Pattern.kt`, its drum-machine pattern), effects played by touch (`TouchInput.kt`: fingers, recorded loops via `PlasmaPath.kt`, finger tracking; `TouchPlasma.kt`, `Paint.kt`, `Ink.kt`, `LavaLamp2d.kt`, `TouchSpotlight.kt`, `Flick.kt`), `EffectChase.kt`, `Blend.kt`, `ChildEffects.kt`, `PixelFont.kt`, palettes, presets |
-| `engine/` | `LightEngine` plus pure, unit-tested logic: `VirtualLogic`, `PixelMapper`, `SceneLogic`, `PlaylistLogic`, `XyPad`, `EffectClock` (the pad's Overall speed per effect), `BeatClock` (steady beat position for recorded loops), `ViewFilters`, `EffectFilters` (the effect list's chips and search), `Backup` |
+| `engine/` | `LightEngine` plus pure, unit-tested logic: `VirtualLogic`, `PixelMapper`, `SceneLogic`, `PlaylistLogic`, `XyPad`, `EffectClock` (the pad's Overall speed per effect), `BeatClock` (steady beat position for recorded loops), `ViewFilters`, `EffectFilters` (the effect list's chips and search), `DeviceReach` (which devices get frames, offline warnings), `Backup` |
 | `model/` | `DeviceConfig`, `VirtualConfig`, `Segment`, `EffectSettings`, `Scene`, `Playlist` |
-| `net/` | DDP sender, WLED discovery (mDNS) and JSON API |
+| `net/` | DDP sender, WLED discovery (mDNS) and JSON API, `DeviceMonitor` (addresses, reachability) |
 | `service/` | Foreground service, phone-audio consent screen |
 | `ui/` | Jetpack Compose: Lights, Scenes, Audio, Devices tabs; light, group, playlist and XY pad screens; theme |
 

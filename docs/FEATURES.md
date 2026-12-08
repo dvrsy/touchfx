@@ -50,6 +50,9 @@ source; 10 effects come from WLED; the rest are TouchFx's own.
 
 - **Devices:** WLED controllers found on your Wi‑Fi (mDNS) or added by IP; preview strips shown on
   the phone. Pixels are sent with DDP; long strips are split across packets.
+- **Only over the local network:** frames go only to devices on a network the phone is directly
+  connected to (Wi-Fi, Ethernet, its own hotspot), never over mobile data. Devices that don't
+  answer are marked **Offline** on the Devices and Lights tabs.
 - **Lights:** each device has its own light; **groups** combine devices or parts of them (span or
   copy, reversed segments, several LEDs per pixel). A device shows one light at a time, as in LedFx.
 - **Matrices:** rows, zig-zag wiring and rotation per light; groups of panels side by side or stacked.

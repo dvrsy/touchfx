@@ -22,6 +22,12 @@
 - **Effect list with search and filters:** chips for Favourites, Touch, 1d / 2d (on matrices),
   On the beat, Music and No music narrow the list together; a search field finds effects by name
   or description. Long-press an effect to star it as a favourite.
+- **Lights are only sent over the local network:** frames go only to devices on a network the
+  phone is directly connected to (Wi-Fi, Ethernet or its own hotspot), so streaming can no longer
+  use mobile data when you're away from home. Address lookups moved off the render loop, so a
+  device that's switched off can't make the other lights stutter.
+- **Offline devices are marked:** a device that doesn't answer shows **Offline** on the Devices
+  tab, and its lights (or groups) say so on the Lights tab.
 - **Effect Chase: Pattern mode** too. The tracks show effects instead of a colour: each track its
   own effect (*Per part*), or the next effect with every step (*Each step*).
 

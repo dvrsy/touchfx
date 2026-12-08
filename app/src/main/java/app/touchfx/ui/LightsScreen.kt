@@ -61,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.touchfx.engine.DeviceReach
 import kotlinx.coroutines.launch
 import app.touchfx.effects.Effects
 import app.touchfx.effects.Palettes
@@ -89,6 +90,7 @@ fun LightsScreen(
     if (showPad) XyPadScreen(onDismiss = { showPad = false })
     val shown = ViewFilters.lights(virtuals, filter.value)
     val previews by LightEngine.previews.collectAsStateWithLifecycle()
+    val status by LightEngine.deviceStatus.collectAsStateWithLifecycle()
     val master by LightEngine.masterBrightness.collectAsStateWithLifecycle()
 
     LazyColumn(
@@ -168,6 +170,9 @@ fun LightsScreen(
                 virtual = virtual,
                 device = device,
                 pixels = previews[virtual.id],
+                warning = DeviceReach.lightWarning(
+                    virtual.segments.map { it.deviceId }.distinct().mapNotNull { status[it] }
+                ),
                 onClick = { onOpen(virtual.id) },
                 onToggle = { on -> LightEngine.setEnabled(virtual.id, on) },
                 onOpenWled = { device?.let { onOpenWled(it.id) } },
@@ -203,6 +208,7 @@ private fun LightCard(
     virtual: VirtualConfig,
     device: DeviceConfig?,
     pixels: IntArray?,
+    warning: String?,
     onClick: () -> Unit,
     onToggle: (Boolean) -> Unit,
     onOpenWled: () -> Unit,
@@ -238,6 +244,9 @@ private fun LightCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (warning != null) {
+                        Text(warning, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                    }
                 }
                 if (device?.kind == DeviceKind.WLED) {
                     IconButton(onClick = onOpenWled) { Icon(Icons.Rounded.Language, "Open WLED") }
