@@ -11,10 +11,47 @@ LED matrices. No PC needed.
 
 > Unofficial project, not affiliated with or endorsed by the LedFx or WLED teams.
 
+<p align="center">
+  <img src="docs/images/screen-lights.png" alt="Lights tab with live previews of a strip and a matrix" width="250">
+  <img src="docs/images/screen-light.png" alt="A light's screen: preview, effect, presets and colours" width="250">
+  <img src="docs/images/screen-effects.png" alt="Choosing an effect, with search and filters" width="250">
+</p>
+<p align="center">
+  <img src="docs/images/screen-scenes.png" alt="Scenes: a hold-to-play Strobe scene held down, next to normal scenes and a playlist" width="250">
+  <img src="docs/images/screen-xypad.png" alt="XY pad: colours across, strobe up and down" width="250">
+  <img src="docs/images/screen-audio.png" alt="Audio tab: live spectrum, kick and tempo" width="250">
+</p>
+
+### Play your lights by touch
+
+<p align="center">
+  <img src="docs/images/touch-ink.gif" alt="Ink 2d: two fingers stir coloured ink on a matrix" width="300">
+  <img src="docs/images/touch-paint.gif" alt="Paint 2d: painting a star on a matrix" width="300">
+</p>
+<p align="center">
+  <img src="docs/images/touch-flick.gif" alt="Flick 1d: swipes shoot comets along a strip" width="608">
+</p>
+
+Drag through the light on the phone and the LEDs follow your fingers: stir ink, paint, heat a lava
+lamp, shoot comets along a strip. Record a few bars of finger moves and they play as a loop in time
+with the music.
+
+### Program a chase like a drum machine
+
+<p align="center">
+  <img src="docs/images/chase-pattern.gif" alt="Segment Chase: tapping steps into a pattern grid, then the group plays it" width="300">
+</p>
+
+In Segment Chase's Pattern mode each device of a group is a track. Tap the steps that should light
+up (once for loud, twice for soft) and the group plays the pattern in time with the beat while you
+edit.
+
 ## Highlights
 
 - **70 effects:** LedFx's strip and matrix effects, 10 from WLED, and TouchFx's own (Segment Chase,
   Effect Chase, Blend), with **110 LedFx presets**.
+- **Played by touch:** Paint, Ink, Lava Lamp, Touch Spotlight, Touch Plasma and Flick, with loop
+  recording.
 - **Groups and matrices:** combine devices or parts of them into one light; side-by-side panels.
 - **Scenes, hold-to-play scenes and playlists**, plus an **XY pad** to change running effects live.
 - **Audio:** microphone, phone audio or **tap tempo**; silence threshold; kick and tempo tracking.
