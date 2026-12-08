@@ -1,6 +1,7 @@
 package app.touchfx.ui
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import app.touchfx.engine.EffectFilters
+import app.touchfx.engine.EffectTag
 import app.touchfx.engine.ViewFilters
 
 /** A filter selection that saves itself whenever it changes. */
@@ -55,5 +58,42 @@ fun <E> FilterRow(options: List<Pair<E, String>>, counts: Map<E, Int>, selected:
                 leadingIcon = if (on) { { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) } } else null,
             )
         }
+    }
+}
+
+/** The effect picker's chips and the starred effects, both remembered across app restarts. */
+class EffectFilterState(
+    private val tagState: MutableState<Set<EffectTag>>,
+    private val favState: MutableState<Set<String>>,
+    private val prefs: SharedPreferences,
+) {
+    val tags: Set<EffectTag> get() = tagState.value
+    val favourites: Set<String> get() = favState.value
+
+    fun setTags(v: Set<EffectTag>) {
+        tagState.value = v
+        prefs.edit().putStringSet(TAGS_KEY, v.mapTo(HashSet()) { it.name }).apply()
+    }
+
+    fun toggleFavourite(id: String) {
+        favState.value = EffectFilters.toggleFavourite(favState.value, id)
+        prefs.edit().putStringSet(FAVOURITES_KEY, HashSet(favState.value)).apply()
+    }
+
+    companion object {
+        const val TAGS_KEY = "filter.effects"
+        const val FAVOURITES_KEY = "effects.favourites"
+    }
+}
+
+/** UI preference, not part of backups. Unknown saved chip names are ignored. */
+@Composable
+fun rememberEffectFilter(): EffectFilterState {
+    val prefs = LocalContext.current.getSharedPreferences("ui", Context.MODE_PRIVATE)
+    return remember {
+        val tags = prefs.getStringSet(EffectFilterState.TAGS_KEY, null).orEmpty()
+            .mapNotNull { name -> EffectTag.entries.firstOrNull { it.name == name } }.toSet()
+        val favs = prefs.getStringSet(EffectFilterState.FAVOURITES_KEY, null).orEmpty().toSet()
+        EffectFilterState(mutableStateOf(tags), mutableStateOf(favs), prefs)
     }
 }

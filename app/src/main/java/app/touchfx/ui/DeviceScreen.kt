@@ -1,5 +1,16 @@
 package app.touchfx.ui
 
+import app.touchfx.engine.EffectFilters
+import app.touchfx.engine.EffectTag
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.Surface
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.TouchApp
@@ -21,6 +32,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -440,8 +452,10 @@ fun LightScreen(virtualId: String, onBack: () -> Unit, onOpenWled: (String) -> U
 @Composable
 private fun EffectPickerSheet(current: String, matrix: Boolean, onDismiss: () -> Unit, onPick: (EffectInfo) -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(true)) {
+        // Full height, so the sheet doesn't shrink and jump when the filters leave only a few effects.
         Column(
             Modifier
+                .fillMaxHeight()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
@@ -449,24 +463,66 @@ private fun EffectPickerSheet(current: String, matrix: Boolean, onDismiss: () ->
         ) {
             Text("Choose an effect", style = MaterialTheme.typography.titleLarge)
             val offered = Effects.all.filter { matrix || !it.is2d }
+            val tags = EffectFilters.offeredTags(matrix)
+            val filter = rememberEffectFilter()
+            val selected = filter.tags.filter { it in tags }.toSet()
+            var query by remember { mutableStateOf("") }
+            val shown = EffectFilters.filter(offered, selected, filter.favourites, query)
             Text(
-                "${offered.size} effects · most come from LedFx",
+                (if (shown.size < offered.size) "${shown.size} of ${offered.size} effects" else "${offered.size} effects") +
+                    " · long-press one to star it",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("Search") },
+                leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                trailingIcon = if (query.isNotEmpty()) {
+                    { IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, "Clear search") } }
+                } else null,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            )
+            val counts = EffectFilters.counts(offered, selected, filter.favourites, query)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                tags.forEach { tag ->
+                    val on = tag in selected
+                    FilterChip(
+                        selected = on,
+                        onClick = { filter.setTags(EffectFilters.toggle(selected, tag)) },
+                        label = { Text("${tag.label} (${counts[tag] ?: 0})") },
+                        leadingIcon = when {
+                            on -> { { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) } }
+                            tag == EffectTag.FAVOURITE -> { { Icon(Icons.Rounded.Star, null, Modifier.size(FilterChipDefaults.IconSize)) } }
+                            else -> null
+                        },
+                    )
+                }
+            }
+            if (shown.isEmpty()) {
+                Text(
+                    if (EffectTag.FAVOURITE in selected && filter.favourites.isEmpty())
+                        "No favourites yet: long-press an effect to star it."
+                    else "No effect matches.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 16.dp),
+                )
+                TextButton(onClick = { filter.setTags(emptySet()); query = "" }) { Text("Show all effects") }
+            }
             EffectCategory.entries.forEach { cat ->
-                val list = offered.filter { it.category == cat }
+                val list = shown.filter { it.category == cat }
                 if (list.isEmpty()) return@forEach
                 SectionTitle(cat.title)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     list.forEach { e ->
-                        FilterChip(
+                        EffectChip(
+                            info = e,
                             selected = e.id == current,
+                            favourite = e.id in filter.favourites,
                             onClick = { onPick(e) },
-                            label = { Text(e.name) },
-                            leadingIcon = if (e.audioReactive) {
-                                { Icon(Icons.Rounded.GraphicEq, null, Modifier.size(FilterChipDefaults.IconSize)) }
-                            } else null,
+                            onLongClick = { filter.toggleFavourite(e.id) },
                         )
                     }
                 }
@@ -479,6 +535,35 @@ private fun EffectPickerSheet(current: String, matrix: Boolean, onDismiss: () ->
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
             )
+        }
+    }
+}
+
+/** An effect in the picker: tap to choose it, long-press to star or unstar it. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun EffectChip(info: EffectInfo, selected: Boolean, favourite: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = if (selected) colors.secondaryContainer else colors.surface,
+        contentColor = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
+        border = if (selected) null else BorderStroke(1.dp, colors.outline),
+        modifier = Modifier.height(32.dp).clip(RoundedCornerShape(8.dp)).combinedClickable(
+            onClick = onClick,
+            onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick() },
+            onLongClickLabel = if (favourite) "Remove from favourites" else "Add to favourites",
+        ),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(horizontal = 10.dp),
+        ) {
+            if (info.audioReactive) Icon(Icons.Rounded.GraphicEq, "Reacts to music", Modifier.size(FilterChipDefaults.IconSize))
+            Text(info.name, style = MaterialTheme.typography.labelLarge)
+            if (favourite) Icon(Icons.Rounded.Star, "Favourite", Modifier.size(FilterChipDefaults.IconSize), tint = colors.primary)
         }
     }
 }

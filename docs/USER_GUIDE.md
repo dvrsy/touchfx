@@ -56,7 +56,12 @@ and the other way round.
 
 Tap a light to open its screen:
 
-- **Effect:** tap the effect name to choose another one.
+- **Effect:** tap the effect name to choose another one. The list has a search field and filter
+  chips: **Favourites**, **Touch**, **1d** / **2d** (strip or matrix effects; only on a matrix),
+  **On the beat** (effects that follow the tempo), **Music** and **No music**. Chips that are on
+  all have to match; each shows how many effects it would leave. Long-press an effect to star it
+  as a favourite (long-press again to unstar). The chips and stars are remembered, but they are not
+  part of backups.
 - **Presets:** ready-made looks from LedFx. **Save current** keeps your own.
 - **Colours:** pick a palette or your own colours.
 - **Brightness** and the effect's own settings follow below. Each light remembers its settings for

@@ -18,7 +18,7 @@ JDK 17–21 is required (Gradle 8.11 does not run on newer Java). Kotlin package
 ## Where things go
 
 - **Logic that can live outside Android goes into pure Kotlin with unit tests**: `engine/`
-  (`VirtualLogic`, `PixelMapper`, `SceneLogic`, `PlaylistLogic`, `XyPad`, `ViewFilters`, `Backup`)
+  (`VirtualLogic`, `PixelMapper`, `SceneLogic`, `PlaylistLogic`, `XyPad`, `ViewFilters`, `EffectFilters`, `Backup`)
   and `effects/`. `LightEngine` and the `ui/` screens stay thin glue. There are no UI tests; UI
   changes must be tried on a phone.
 - **New effect**: a class extending `Effect` (strip) or `Effect2D` (matrix), registered as an

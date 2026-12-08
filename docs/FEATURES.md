@@ -71,6 +71,8 @@ source; 10 effects come from WLED; the rest are TouchFx's own.
   menus only offer what works on the lights that are on. The centre is the saved value, with finer
   control near it; nothing is saved.
 - **Filters** on the Lights tab (lights / groups) and Scenes tab (normal / hold / playlists).
+- **Effect list** with search and filters (favourites, touch, 1d / 2d, on the beat, music / no
+  music); long-press an effect to star it.
 
 ## Audio
 

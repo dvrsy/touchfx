@@ -19,6 +19,9 @@
   effect), **Touch Plasma** for strips and **Flick** (swipe to shoot comets along a strip).
 - **Touch effects have their own group**, at the top of the effect list. Their names end in
   **1d** (for strips) or **2d** (for matrices).
+- **Effect list with search and filters:** chips for Favourites, Touch, 1d / 2d (on matrices),
+  On the beat, Music and No music narrow the list together; a search field finds effects by name
+  or description. Long-press an effect to star it as a favourite.
 - **Effect Chase: Pattern mode** too. The tracks show effects instead of a colour: each track its
   own effect (*Per part*), or the next effect with every step (*Each step*).
 

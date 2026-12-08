@@ -45,7 +45,7 @@ touch screen writes it into the `canvas` setting.
 | `audio/` | Capture (mic, playback capture), FFT, `AudioAnalyzer` (bands, silence gate, kicks, tempo grid, tap tempo, simulated sound) |
 | `effects/Effects.kt` | The effect catalogue: id, name, category, settings for each effect |
 | `effects/` | Implementations: LedFx 1D ports (`EffectsClassic/Atmospheric/More.kt`), 2D (`Effects2D.kt`, `EffectsLedFx2D.kt`), WLED (`Wled.kt`), `SegmentChase.kt` (with `Pattern.kt`, its drum-machine pattern), effects played by touch (`TouchInput.kt`: fingers, recorded loops via `PlasmaPath.kt`, finger tracking; `TouchPlasma.kt`, `Paint.kt`, `Ink.kt`, `LavaLamp2d.kt`, `TouchSpotlight.kt`, `Flick.kt`), `EffectChase.kt`, `Blend.kt`, `ChildEffects.kt`, `PixelFont.kt`, palettes, presets |
-| `engine/` | `LightEngine` plus pure, unit-tested logic: `VirtualLogic`, `PixelMapper`, `SceneLogic`, `PlaylistLogic`, `XyPad`, `EffectClock` (the pad's Overall speed per effect), `BeatClock` (steady beat position for recorded loops), `ViewFilters`, `Backup` |
+| `engine/` | `LightEngine` plus pure, unit-tested logic: `VirtualLogic`, `PixelMapper`, `SceneLogic`, `PlaylistLogic`, `XyPad`, `EffectClock` (the pad's Overall speed per effect), `BeatClock` (steady beat position for recorded loops), `ViewFilters`, `EffectFilters` (the effect list's chips and search), `Backup` |
 | `model/` | `DeviceConfig`, `VirtualConfig`, `Segment`, `EffectSettings`, `Scene`, `Playlist` |
 | `net/` | DDP sender, WLED discovery (mDNS) and JSON API |
 | `service/` | Foreground service, phone-audio consent screen |
