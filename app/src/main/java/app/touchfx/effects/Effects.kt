@@ -9,6 +9,7 @@ import app.touchfx.effects.EffectCategory.EXTRA
 import app.touchfx.effects.EffectCategory.MATRIX
 import app.touchfx.effects.EffectCategory.WLED
 import app.touchfx.effects.EffectCategory.SIMPLE
+import app.touchfx.effects.EffectCategory.TOUCH
 
 /**
  * The effect catalogue. Ids and setting keys follow LedFx so its presets apply directly.
@@ -24,6 +25,10 @@ object Effects {
     private fun range(default: String = "Lows (beat+bass)") =
         ChoiceParam("frequency_range", "Frequency range", FREQUENCY_RANGES, default)
     private val easing = listOf("ease_in_out", "ease_in", "ease_out", "linear")
+    private const val PLASMA_HINT = "Touch and drag: the plasma's rings spread from under your finger. Up to three " +
+        "fingers make three centres whose waves run through each other. Let go and they stay or drift."
+    private const val PAINT_HINT = "Paint with your finger, several at once if you like. Choose the brush and the " +
+        "base below. The painting is kept with the light's settings after each stroke, so presets and scenes keep it."
     val STROBE_FREQUENCIES = listOf("1/1 (.,. )", "1/2 (.-. )", "1/4 (.o. )", "1/8 (◉◡◉ )", "1/16 (◉﹏◉ )", "1/32 (⊙▃⊙ )")
 
     val all: List<EffectInfo> = listOf(
@@ -325,6 +330,22 @@ object Effects {
         ) + commonParams(), usesGradient = false) { RandomFlash() },
 
         // ---------------------------------------------------------------- Extras (not in LedFx)
+        EffectInfo("touch_plasma", "Touch Plasma 1d", TOUCH, "A flowing plasma you move live along the strip",
+            touchPlasmaParams() + roll + commonParams(), audioReactive = false,
+            touchHint = PLASMA_HINT + " On a strip only how far along you touch counts.") { TouchPlasma() },
+        EffectInfo("touch_paint", "Paint 1d", TOUCH, "Paint the strip with your finger", paintParams() + roll + commonParams(),
+            audioReactive = false, touchHint = PAINT_HINT + " On a strip only how far along you touch counts.") { Paint() },
+        EffectInfo("touch_flick", "Flick 1d", TOUCH, "Swipe to shoot comets along the strip", listOf(
+            FloatParam("speed", "Throw (how fast a swipe sends a comet)", 0f, 1f, 0.4f),
+            FloatParam("slowing", "Slowing", 0f, 1f, 0.2f),
+            FloatParam("tail", "Tail length", 0f, 1f, 0.4f),
+            FloatParam("fade", "Fade", 0f, 1f, 0.2f),
+            ChoiceParam("ends", "At the ends", Flick.ENDS, "Bounce"),
+            BoolParam("music_comets", "Comets on kicks", true),
+            PathParam("path", "Recorded loop"),
+            roll,
+        ) + commonParams(), touchHint = "Swipe along the strip: a comet shoots off the way you swiped, as fast as your " +
+            "finger. A tap without moving makes a flash. Several fingers at once work.") { Flick() },
         EffectInfo("ripples", "Ripples", EXTRA, "Beats send out expanding ripples", listOf(
             FloatParam("speed", "Speed", 0f, 1f, 0.5f),
             FloatParam("glow", "Background glow", 0f, 1f, 0.5f), roll,
@@ -371,17 +392,40 @@ object Effects {
             speed = "X scale", intensity = "Y scale", custom3 = "Sharpness") + twodParams(),
             audioReactive = false) { WledMatrix(WledTartan()) },
 
-        EffectInfo("touch_plasma2d", "Touch Plasma", MATRIX,
-            "A flowing plasma you move live with your fingers", listOf(
-            FloatParam("speed", "Speed", 0f, 1f, 0.3f),
-            FloatParam("density", "Rings (density)", 0f, 1f, 0.35f),
-            FloatParam("flow", "Background flow", 0f, 2f, 0.6f),
-            FloatParam("follow", "Follow (how fast the centres catch up)", 0f, 1f, 0.4f),
-            ChoiceParam("let_go", "When you let go", TouchPlasma2d.LET_GO, "Drift"),
-            FloatParam("music", "Music (volume packs the rings)", 0f, 1f, 0f),
+        EffectInfo("touch_plasma2d", "Touch Plasma 2d", TOUCH, "A flowing plasma you move live with your fingers",
+            touchPlasmaParams() + roll + twodParams(), audioReactive = false, touchHint = PLASMA_HINT, is2d = true) { TouchPlasma2d() },
+        EffectInfo("touch_paint2d", "Paint 2d", TOUCH, "Paint on the matrix with your fingers", paintParams() + roll + twodParams(),
+            audioReactive = false, touchHint = PAINT_HINT, is2d = true) { Paint2d() },
+        EffectInfo("touch_ink2d", "Ink 2d", TOUCH, "Coloured ink swirling in liquid; your fingers stir it", listOf(
+            FloatParam("push", "Push (how hard your finger moves the ink)", 0f, 1f, 0.5f),
+            FloatParam("brush_size", "Finger size", 0f, 1f, 0.35f),
+            FloatParam("current", "Current (the liquid's own swirl)", 0f, 1f, 0.3f),
+            FloatParam("fade", "Fade", 0f, 1f, 0.2f),
+            BoolParam("idle", "Idle ink (a wandering drop when nobody touches)", true),
+            FloatParam("music", "Music (kicks stir the ink)", 0f, 1f, 0f),
+            PathParam("path", "Recorded loop"),
+        ) + twodParams(), audioReactive = false, touchHint = "Drag through the light to push the liquid and pour in " +
+            "ink; it curls, stretches and mixes. Several fingers pour different colours.", is2d = true) { Ink2d() },
+        EffectInfo("touch_lava2d", "Lava Lamp 2d", TOUCH, "Blobs of wax rising and sinking; touching heats them", listOf(
+            IntParam("blobs", "Blobs", 1, 16, 6),
+            FloatParam("blob_size", "Blob size", 0f, 1f, 0.4f),
+            FloatParam("speed", "Speed", 0f, 1f, 0.35f),
+            FloatParam("glow", "Background glow", 0f, 1f, 0.3f),
+            FloatParam("music", "Music (the bass heats the lamp)", 0f, 1f, 0f),
             PathParam("path", "Recorded loop"),
             roll,
-        ) + twodParams(), audioReactive = false, touch = true) { TouchPlasma2d() },
+        ) + twodParams(), audioReactive = false, touchHint = "Touch the wax to heat it: blobs under your finger swell " +
+            "and rise from there, then cool and sink again.", is2d = true) { LavaLamp2d() },
+        EffectInfo("touch_spotlight2d", "Touch Spotlight 2d", TOUCH, "Circles of light under your fingers show another effect", listOf(
+            EffectListParam("effect", "Effect in the light", "plasma2d", maxCount = 1),
+            FloatParam("radius", "Circle size", 0f, 1f, 0.3f),
+            FloatParam("softness", "Soft edge", 0f, 1f, 0.6f),
+            FloatParam("background", "Background (how much shows outside the circles)", 0f, 1f, 0.1f),
+            ChoiceParam("let_go", "When you let go", TouchSpotlight.LET_GO, "Fade out"),
+            FloatParam("fade", "Fade out time", 0f, 1f, 0.3f),
+            PathParam("path", "Recorded loop"),
+        ), composite = true, touchHint = "Touch to light up the effect under your finger; several fingers make " +
+            "several circles. Choose the effect in the settings below.", is2d = true) { TouchSpotlight() },
         EffectInfo("plasma2d", "Plasma2d", MATRIX, "Flowing plasma that zooms with the music", listOf(
             range(),
             FloatParam("density_vertical", "Vertical density", 0.01f, 0.3f, 0.1f),

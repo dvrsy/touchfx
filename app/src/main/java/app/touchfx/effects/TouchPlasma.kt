@@ -1,6 +1,7 @@
 package app.touchfx.effects
 
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
@@ -8,102 +9,111 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-/** A finger on a light's touch screen: [x] left → right and [y] top → bottom, both 0..1 of what you see. */
-data class Touch(val x: Float, val y: Float)
+/**
+ * What both Touch Plasmas share: the plasma's own clock (Speed, without jumps), the volume push
+ * ("Music", smoothed volume, not the beat) and the centres that follow the fingers or the
+ * recorded loop ([TouchFingers], [TouchCentres]).
+ */
+internal class PlasmaMotion {
+    val centres = TouchCentres()
+    private val fingers = TouchFingers()
+    private var phase = 0.0
+    private var push = 0f
+
+    /** Advances one frame; returns the time value for the waves. */
+    fun update(ctx: RenderContext): Float {
+        val p = ctx.p
+        val dt = ctx.dt.coerceIn(0f, 0.25f)
+        centres.update(fingers.get(ctx), p, dt)
+        phase += dt * (0.2 + 3.0 * p.f("speed"))
+        val target = min(1f, ctx.audio.volume * 2f) * p.f("music")
+        push += (target - push) * (1f - exp(-dt * 6f))
+        return phase.toFloat()
+    }
+
+    /** Ring spacing (radians per pixel) for a light [size] pixels across. */
+    fun rings(p: ParamValues, size: Float) = (0.5f + 5f * p.f("density")) * (1f + push) * 2f * PI.toFloat() / size
+}
 
 /**
  * Touch Plasma (not in LedFx): a flowing plasma whose rings spread from centres you move live
- * with your fingers on the light's touch screen; up to [MAX_CENTRES] fingers make as many centres
- * whose waves run through each other. The centres glide after the fingers ("Follow"), also after
- * you let go, so a quick tap moves a centre to where you tapped. Then they stay there, or (Drift)
- * after [SETTLE_SECONDS] start to wander slowly around the light. It runs on its own clock,
- * not on the beat; "Music" optionally lets the volume push the rings closer together.
- *
- * A recorded finger path ([PlasmaPath], setting `path`) plays as a loop in time with the music
- * whenever no finger is down; touching takes over until you let go.
+ * with your fingers on the light's touch screen; up to three fingers make as many centres whose
+ * waves run through each other. The centres glide after the fingers ("Follow"); when you let go
+ * they stay or drift ([TouchCentres]). It runs on its own clock, not on the beat; "Music" lets the
+ * volume push the rings closer together. A recorded loop plays while no finger is down.
  */
 class TouchPlasma2d : Effect2D() {
-    /** Centres in the light as you see it (0..1), like [Touch]. */
-    private val cx = FloatArray(MAX_CENTRES) { 0.5f }
-    private val cy = FloatArray(MAX_CENTRES) { 0.5f }
-    /** Where the fingers were last: the centres glide there. */
-    private val tx = FloatArray(MAX_CENTRES) { 0.5f }
-    private val ty = FloatArray(MAX_CENTRES) { 0.5f }
-    private var count = 1
-    /** Seconds since the last finger was lifted; drifting starts after [SETTLE_SECONDS]. */
-    private var released = SETTLE_SECONDS.toDouble()
-    private var phase = 0.0
-    private var driftTime = 0.0
-    private var push = 0f
-    private var pathText: String? = null
-    private var path: PlasmaPath? = null
+    private val motion = PlasmaMotion()
 
     /** The centres this frame, for tests: (x, y) as you see the light. */
-    fun centres(): List<Touch> = List(count) { Touch(cx[it], cy[it]) }
+    fun centres(): List<Touch> = List(motion.centres.count) { Touch(motion.centres.cx[it], motion.centres.cy[it]) }
 
     override fun draw(ctx: RenderContext, img: IntArray, w: Int, h: Int) {
         val p = ctx.p
-        val dt = ctx.dt.coerceIn(0f, 0.25f)
-        val text = p.s("path")
-        if (text != pathText) { pathText = text; path = PlasmaPath.parse(text) }
-        val fingers = ctx.touches.ifEmpty { path?.at(ctx.loopBeat) ?: emptyList() }
-        moveCentres(fingers, p, dt)
-
-        // The plasma's own clock: Speed changes how fast it flows, without a jump.
-        phase += dt * (0.2 + 3.0 * p.f("speed"))
-        val t = phase.toFloat()
-        // Music: the volume (smoothed, not the beat) packs the rings closer.
-        val target = min(1f, ctx.audio.volume * 2f) * p.f("music")
-        push += (target - push) * (1f - exp(-dt * 6f))
-
+        val t = motion.update(ctx)
         val size = max(w, h).toFloat()
-        val rings = (0.5f + 5f * p.f("density")) * (1f + push) * 2f * PI.toFloat() / size
+        val rings = motion.rings(p, size)
         val flow = p.f("flow")
         val wave = 2f * PI.toFloat() / size
-        val px = FloatArray(count); val py = FloatArray(count)
-        for (k in 0 until count) {
-            val (ix, iy) = imagePoint(cx[k], cy[k])
+        val c = motion.centres
+        val px = FloatArray(c.count); val py = FloatArray(c.count)
+        for (k in 0 until c.count) {
+            val (ix, iy) = imagePoint(c.cx[k], c.cy[k])
             px[k] = ix * (w - 1); py[k] = iy * (h - 1)
         }
-        val norm = flow + count
+        val norm = flow + c.count
         for (y in 0 until h) for (x in 0 until w) {
             var v = flow * sin(x * wave + t) * cos(y * wave * 0.8f - t * 0.7f)
-            for (k in 0 until count) v += sin(hypot(x - px[k], y - py[k]) * rings - t * 2f)
+            for (k in 0 until c.count) v += sin(hypot(x - px[k], y - py[k]) * rings - t * 2f)
             img[y * w + x] = ctx.grad(((v / norm) + 1f) * 0.5f)
         }
     }
 
-    private fun moveCentres(fingers: List<Touch>, p: ParamValues, dt: Float) {
-        if (fingers.isNotEmpty()) {
-            count = min(fingers.size, MAX_CENTRES)
-            for (i in 0 until count) { tx[i] = fingers[i].x.coerceIn(0f, 1f); ty[i] = fingers[i].y.coerceIn(0f, 1f) }
-            released = 0.0
-            driftTime = 0.0
-        } else {
-            released += dt
-        }
-        if (fingers.isNotEmpty() || released < SETTLE_SECONDS || p.s("let_go") != "Drift") {
-            // Glide after the fingers, or to where they were last.
-            val k = 1f - exp(-dt * (1f + 24f * p.f("follow")))
-            for (i in 0 until count) { cx[i] += (tx[i] - cx[i]) * k; cy[i] += (ty[i] - cy[i]) * k }
-            return
-        }
-        // Drift: each centre slowly follows its own looping path around the light.
-        driftTime += dt
-        val k = 1f - exp(-dt * 0.4f)
-        val d = driftTime.toFloat()
-        for (i in 0 until count) {
-            val gx = 0.5f + 0.38f * sin(d * (0.11f + 0.04f * i) + i * 2.1f)
-            val gy = 0.5f + 0.38f * cos(d * (0.083f + 0.03f * i) + i * 1.3f)
-            cx[i] += (gx - cx[i]) * k
-            cy[i] += (gy - cy[i]) * k
-        }
-    }
-
     companion object {
-        const val MAX_CENTRES = 3
-        /** After letting go, the centres settle where the fingers were for this long before drifting. */
-        const val SETTLE_SECONDS = 1f
-        val LET_GO = listOf("Drift", "Stay")
+        const val MAX_CENTRES = TouchCentres.MAX
+        const val SETTLE_SECONDS = TouchCentres.SETTLE_SECONDS
+        val LET_GO = TouchCentres.LET_GO
     }
 }
+
+/**
+ * Touch Plasma on a strip: the same plasma along the strip, its rings spreading both ways from
+ * where your fingers are (only how far along the strip counts).
+ */
+class TouchPlasma : Effect() {
+    private val motion = PlasmaMotion()
+
+    /** The centres along the strip this frame (0..1), for tests. */
+    fun centres(): List<Float> = List(motion.centres.count) { motion.centres.cx[it] }
+
+    override fun render(ctx: RenderContext, out: IntArray) {
+        val n = out.size
+        if (n == 0) return
+        val p = ctx.p
+        val t = motion.update(ctx)
+        val rings = motion.rings(p, n.toFloat())
+        val flow = p.f("flow")
+        val wave = 2f * PI.toFloat() / n
+        val c = motion.centres
+        // Fingers are where you see them; Reverse direction flips the strip after the effect.
+        val flip = p.b("flip")
+        val px = FloatArray(c.count) { k -> (if (flip) 1f - c.cx[k] else c.cx[k]) * (n - 1) }
+        val norm = flow + c.count
+        for (i in 0 until n) {
+            var v = flow * sin(i * wave * 1.5f + t)
+            for (k in 0 until c.count) v += sin(abs(i - px[k]) * rings - t * 2f)
+            out[i] = ctx.grad(((v / norm) + 1f) * 0.5f)
+        }
+    }
+}
+
+/** Settings of both Touch Plasmas. */
+internal fun touchPlasmaParams() = listOf(
+    FloatParam("speed", "Speed", 0f, 1f, 0.3f),
+    FloatParam("density", "Rings (density)", 0f, 1f, 0.35f),
+    FloatParam("flow", "Background flow", 0f, 2f, 0.6f),
+    FloatParam("follow", "Follow (how fast the centres catch up)", 0f, 1f, 0.4f),
+    ChoiceParam("let_go", "When you let go", TouchCentres.LET_GO, "Drift"),
+    FloatParam("music", "Music (volume packs the rings)", 0f, 1f, 0f),
+    PathParam("path", "Recorded loop"),
+)

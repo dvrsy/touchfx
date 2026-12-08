@@ -12,6 +12,13 @@
   When you let go the centres stay or drift slowly. It flows on its own, not on the beat; the
   volume can push it if you like. **Record** counts in 3, 2, 1, keeps what your fingers do for 1 to
   16 bars and plays it as a loop that follows the tempo; presets and scenes keep the loop.
+- **More effects played by touch**, each with Play by touch and loop recording: **Paint** (matrix
+  and strip; brushes paint, erase to black or wipe back to the base; the painting is kept with the
+  settings, so presets and scenes keep it), **Ink** (swirling liquid your fingers stir),
+  **Lava Lamp 2d** (touching heats the wax), **Touch Spotlight** (circles of light show another
+  effect), **Touch Plasma** for strips and **Flick** (swipe to shoot comets along a strip).
+- **Touch effects have their own group**, at the top of the effect list. Their names end in
+  **1d** (for strips) or **2d** (for matrices).
 - **Effect Chase: Pattern mode** too. The tracks show effects instead of a colour: each track its
   own effect (*Per part*), or the next effect with every step (*Each step*).
 

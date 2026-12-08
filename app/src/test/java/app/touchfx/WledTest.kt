@@ -69,7 +69,7 @@ class WledTest {
         val wled = Effects.all.filter { it.id.startsWith("wled_") }
         assertEquals(10, wled.size)
         for (info in wled) {
-            val sizes = if (info.category == EffectCategory.MATRIX) listOf(1 to 1, 8 to 8, 32 to 16, 16 to 3) else listOf(1 to 1, 2 to 1, 60 to 1, 300 to 1)
+            val sizes = if (info.is2d) listOf(1 to 1, 8 to 8, 32 to 16, 16 to 3) else listOf(1 to 1, 2 to 1, 60 to 1, 300 to 1)
             for ((w, h) in sizes) {
                 val frames = run(info.id, w * h, 3.0, rows = h) { f -> frame(volume = 0.7f, kick = f % 30 == 0) }
                 assertTrue("${info.id} ${w}x$h invalid colour", frames.all { fr -> fr.all { it in 0..0xFFFFFF } })

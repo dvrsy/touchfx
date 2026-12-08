@@ -23,6 +23,7 @@ import app.touchfx.effects.ParamValues
 import app.touchfx.effects.Preset
 import app.touchfx.effects.RenderContext
 import app.touchfx.effects.PatternPlayer
+import app.touchfx.effects.CanvasHolder
 import app.touchfx.effects.Touch
 import app.touchfx.effects.Rgb
 import app.touchfx.effects.blurChannel
@@ -139,6 +140,12 @@ object LightEngine {
     private val beatClock = BeatClock()
     @Volatile var loopBeat = 0.0
         private set
+
+    /** Each painting light's painting after its last stroke ([CanvasHolder]), for the touch screen to keep. */
+    private val paintings = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** [lightId]'s painting after its last stroke, or null. */
+    fun painting(lightId: String): String? = paintings[lightId]
 
     /** The step [lightId]'s pattern is on (0-based), or -1 if it isn't playing one. */
     fun patternStep(lightId: String): Int = patternSteps[lightId] ?: -1
@@ -597,6 +604,8 @@ object LightEngine {
                     ctx.touches = emptyList()
                     val step = (rt.effect as? PatternPlayer)?.patternStep ?: -1
                     if (step >= 0) patternSteps[v.id] = step else patternSteps.remove(v.id)
+                    val painting = (rt.effect as? CanvasHolder)?.snapshot
+                    if (painting != null) paintings[v.id] = painting else paintings.remove(v.id)
                     if (v.enabled) {
                         if (PixelMapper.usesPanels(v)) PixelMapper.mapPanels(v, rt.out, buffers)
                         else PixelMapper.map(v, rt.wired, buffers)
@@ -625,6 +634,7 @@ object LightEngine {
                     val ids = virtuals.mapTo(HashSet()) { it.id }
                     virtualRuntimes.keys.retainAll(ids)
                     patternSteps.keys.retainAll(ids)
+                    paintings.keys.retainAll(ids)
                     touches.keys.retainAll(ids)
                 }
                 if (deviceRuntimes.size > devices.size) {

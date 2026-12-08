@@ -14,6 +14,11 @@ Effects, setting names and ranges, gradients and the built-in presets are adapte
 [LedFx](https://github.com/LedFx/LedFx) by the LedFx developers, licensed under the GPL-3.0. The
 presets are generated from LedFx's `presets.py` (`tools/convert_ledfx_presets.py`).
 
+## Techniques
+
+Ink's liquid follows the method of Jos Stam's paper "Stable Fluids" (SIGGRAPH 1999); the code is
+TouchFx's own.
+
 ## WLED
 
 Blink, Blink Rainbow, Bpm, Lightning, Gravfreq, Puddlepeak, Blobs, Octopus, Soap and Tartan and

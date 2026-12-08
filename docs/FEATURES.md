@@ -1,12 +1,13 @@
 # TouchFx features
 
-## Effects (63)
+## Effects (70)
 
 All 39 of LedFx's strip effects, its VU Meter and 6 of its matrix effects are ported from LedFx's
 source; 10 effects come from WLED; the rest are TouchFx's own.
 
 | Category | Effects |
 |---|---|
+| Touch (shown first; 1d = strip, 2d = matrix) | Touch Plasma 1d, Paint 1d, Flick 1d, Touch Plasma 2d, Paint 2d, Ink 2d, Lava Lamp 2d, Touch Spotlight 2d |
 | Classic | Energy, Spectrum, Wavelength, Scroll, Scroll+, Power, Magnitude, Pitch Spectrum, Blade Power+, Rain, Strobe, Scan, Scan and Flare, Scan Multi, Spotlight |
 | Beat synced | Bar, Multicolor Bar, BPM Strobe, Segment Chase, Effect Chase |
 | Atmospheric | Fire, Block Reflections, Crawler, Energy 2, Glitch, Lava lamp, Marching, Melt, Melt and Sparkle, Water |
@@ -15,7 +16,7 @@ source; 10 effects come from WLED; the rest are TouchFx's own.
 | No audio | Gradient, Fade, Rainbow, Single Color, Random Flash (random or fixed-rate strobe) |
 | Extras | Ripples, Sparkle, Blend |
 | From WLED | Blink, Blink Rainbow, Bpm, Lightning, Gravfreq, Puddlepeak |
-| Matrix (2D) | Touch Plasma, Plasma2d, PlasmaWled2d, Concentric, Texter, Equalizer2d, Radial, Matrix test; from WLED: Blobs, Octopus, Soap, Tartan |
+| Matrix (2D) | Plasma2d, PlasmaWled2d, Concentric, Texter, Equalizer2d, Radial, Matrix test; from WLED: Blobs, Octopus, Soap, Tartan |
 
 - **Settings as in LedFx:** each ported effect has LedFx's options, defaults and ranges, plus blur,
   mirror, reverse and gradient roll. Each light remembers its settings per effect.
@@ -28,9 +29,18 @@ source; 10 effects come from WLED; the rest are TouchFx's own.
   off, soft or loud, edited on its own screen while the light plays it.
 - **Effect Chase:** the same, but the parts show other effects (one per step or per part), also
   in Pattern mode.
-- **Touch Plasma (matrix):** played live by touch: drag on a picture of the light and the
-  plasma's rings follow your fingers (up to three). Record 1 to 16 bars of finger moves as a loop
-  that plays in time with the music and follows the tempo.
+- **Effects played by touch**, in their own Touch group at the top of the effect list, named
+  1d (strip) or 2d (matrix) (Play by touch shows the light; several fingers at once):
+  - **Touch Plasma** (matrix and strip): the plasma's rings follow your fingers.
+  - **Paint** (matrix and strip): paint, erase to black or wipe back to a base of a colour, the
+    palette, black or a moving palette; fade back, pulse with the bass. The painting is kept with
+    the settings, so presets and scenes keep it.
+  - **Ink** (matrix): coloured ink in a swirling liquid that your fingers push and stir.
+  - **Lava Lamp 2d** (matrix): rising and sinking wax; touching heats it.
+  - **Touch Spotlight** (matrix): circles of light under your fingers show another effect.
+  - **Flick** (strip): swipe to shoot comets that bounce, come round or run out.
+  - All can record 1 to 16 bars of finger moves (after a 3, 2, 1 count-in) as a loop that plays in
+    time with the music and follows the tempo.
 - **Blend:** one effect over another (e.g. text over a plasma), like LedFx's Blender: Over (mask),
   Mix, Add, Screen, Multiply, Lighten, Darken, with an amount.
 - **Radial:** wraps a strip effect around a centre (circles, polygons, stars, twist, spin).

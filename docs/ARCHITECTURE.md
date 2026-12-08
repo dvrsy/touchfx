@@ -15,12 +15,14 @@ LightEngine: for each light (virtual) ─► its effect (+ XY pad overlay) ─�
 `LightEngine` (`engine/LightEngine.kt`) runs the loop on its own thread at 60 fps and holds the
 app's state as `StateFlow`s that the Compose UI observes.
 
-Screens that play a light live talk to the loop directly: the touch screen (effects marked
-`touch`, e.g. Touch Plasma) sets the fingers with `LightEngine.setTouches`, which every frame hands
+Screens that play a light live talk to the loop directly: the touch screen (effects with a
+`touchHint`, e.g. Touch Plasma or Paint) sets the fingers with `LightEngine.setTouches`, which every frame hands
 to that light's effect as `RenderContext.touches` (2D effects turn them into image coordinates with
 `Effect2D.imagePoint`); the pattern editor reads the step being played with
 `LightEngine.patternStep` (effects playing a pattern implement `PatternPlayer`). Patterns are plain
-text settings of their effect, so presets, scenes and backups carry them unchanged.
+text settings of their effect, so presets, scenes and backups carry them unchanged. Paint's picture works the
+same way: the effect publishes it after each stroke (`CanvasHolder`, `LightEngine.painting`) and the
+touch screen writes it into the `canvas` setting.
 
 ## Data model
 
@@ -42,7 +44,7 @@ text settings of their effect, so presets, scenes and backups carry them unchang
 |---|---|
 | `audio/` | Capture (mic, playback capture), FFT, `AudioAnalyzer` (bands, silence gate, kicks, tempo grid, tap tempo, simulated sound) |
 | `effects/Effects.kt` | The effect catalogue: id, name, category, settings for each effect |
-| `effects/` | Implementations: LedFx 1D ports (`EffectsClassic/Atmospheric/More.kt`), 2D (`Effects2D.kt`, `EffectsLedFx2D.kt`), WLED (`Wled.kt`), `SegmentChase.kt` (with `Pattern.kt`, its drum-machine pattern), `TouchPlasma.kt` (played live by touch, with `PlasmaPath.kt`: recorded finger loops timed in beats), `EffectChase.kt`, `Blend.kt`, `ChildEffects.kt`, `PixelFont.kt`, palettes, presets |
+| `effects/` | Implementations: LedFx 1D ports (`EffectsClassic/Atmospheric/More.kt`), 2D (`Effects2D.kt`, `EffectsLedFx2D.kt`), WLED (`Wled.kt`), `SegmentChase.kt` (with `Pattern.kt`, its drum-machine pattern), effects played by touch (`TouchInput.kt`: fingers, recorded loops via `PlasmaPath.kt`, finger tracking; `TouchPlasma.kt`, `Paint.kt`, `Ink.kt`, `LavaLamp2d.kt`, `TouchSpotlight.kt`, `Flick.kt`), `EffectChase.kt`, `Blend.kt`, `ChildEffects.kt`, `PixelFont.kt`, palettes, presets |
 | `engine/` | `LightEngine` plus pure, unit-tested logic: `VirtualLogic`, `PixelMapper`, `SceneLogic`, `PlaylistLogic`, `XyPad`, `EffectClock` (the pad's Overall speed per effect), `BeatClock` (steady beat position for recorded loops), `ViewFilters`, `Backup` |
 | `model/` | `DeviceConfig`, `VirtualConfig`, `Segment`, `EffectSettings`, `Scene`, `Playlist` |
 | `net/` | DDP sender, WLED discovery (mDNS) and JSON API |
@@ -52,7 +54,7 @@ text settings of their effect, so presets, scenes and backups carry them unchang
 ## Adding an effect
 
 Write a class extending `Effect` (strip) or `Effect2D` (matrix) in `effects/`, and register an
-`EffectInfo` (id, name, category, settings) in `Effects.all`; the settings screen is built from it.
+`EffectInfo` (id, name, category, settings; `is2d` for effects that need a matrix, set by itself for the Matrix group) in `Effects.all`; the settings screen is built from it.
 Use LedFx's setting keys when porting, so its presets apply. Add the effect to `XyPad.MACROS` if it
 has a speed, size or intensity setting, to `XyPad.TIMING` if it follows the beat, moves a step per
 frame or only follows the sound, and to `XyPad.NO_PALETTE_SHIFT` if it ignores the palette

@@ -56,6 +56,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.withFrameNanos
 import app.touchfx.effects.PathParam
+import app.touchfx.effects.CanvasParam
 import app.touchfx.effects.PathRecorder
 import app.touchfx.effects.PlasmaPath
 import kotlin.math.floor
@@ -96,6 +97,17 @@ fun TouchScreen(lightId: String, onDismiss: () -> Unit) {
     LaunchedEffect(Unit) {
         while (true) withFrameNanos { beat = LightEngine.loopBeat }
     }
+    // ---- a painting is kept with the settings after each stroke (so presets and scenes keep it)
+    val paints = info.params.any { it is CanvasParam }
+    if (paints) LaunchedEffect(lightId) {
+        while (true) {
+            withFrameNanos { }
+            val painting = LightEngine.painting(lightId) ?: continue
+            val saved = LightEngine.virtuals.value.firstOrNull { it.id == lightId }?.settings?.config(info.id)?.get("canvas")
+            if (painting != saved) LightEngine.updateSettings(lightId) { it.withValue("canvas", painting) }
+        }
+    }
+
     LaunchedEffect(recorder) {
         val r = recorder ?: return@LaunchedEffect
         // Start once the beat moves: without a tempo (silence, no tap tempo) it waits.
@@ -145,14 +157,14 @@ fun TouchScreen(lightId: String, onDismiss: () -> Unit) {
                                 awaitEachGesture {
                                     // The finger counts as soon as it touches, so a tap is enough.
                                     val first = awaitFirstDown(requireUnconsumed = false)
-                                    send(listOf(Touch((first.position.x / size.width).coerceIn(0f, 1f), (first.position.y / size.height).coerceIn(0f, 1f))))
+                                    send(listOf(Touch((first.position.x / size.width).coerceIn(0f, 1f), (first.position.y / size.height).coerceIn(0f, 1f), first.id.value)))
                                     first.consume()
                                     do {
                                         val event = awaitPointerEvent()
                                         // Fingers in the order they came down, so each keeps its centre.
                                         val down = event.changes.filter { it.pressed }.sortedBy { it.id.value }
                                         send(down.map {
-                                            Touch((it.position.x / size.width).coerceIn(0f, 1f), (it.position.y / size.height).coerceIn(0f, 1f))
+                                            Touch((it.position.x / size.width).coerceIn(0f, 1f), (it.position.y / size.height).coerceIn(0f, 1f), it.id.value)
                                         })
                                         event.changes.forEach { it.consume() }
                                     } while (down.isNotEmpty())
@@ -217,16 +229,20 @@ fun TouchScreen(lightId: String, onDismiss: () -> Unit) {
                     }
                     if (recorder != null) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                 }
+                if (paints) {
+                    OutlinedButton(shape = TouchShapes.control, onClick = {
+                        LightEngine.updateSettings(lightId) { it.withValue("canvas", "") }
+                    }) { Text("Clear painting") }
+                }
                 Text(
-                    "Touch and drag: the plasma's rings spread from under your finger. Up to three fingers " +
-                        "make three centres whose waves run through each other. Let go and they stay or drift, " +
-                        "as set below.\n\nRecord keeps what your fingers do for the chosen number of bars, in time " +
-                        "with the music, then plays it as a loop that follows the tempo; it stops by itself. " +
-                        "Touching takes over while your finger is down. Presets and scenes keep the loop.",
+                    (info.touchHint ?: "") + (if (hasPath) "\n\nRecord keeps what your fingers do for the chosen " +
+                        "number of bars, in time with the music, then plays it as a loop that follows the tempo; it " +
+                        "stops by itself. Touching takes over while your finger is down. Presets and scenes keep " +
+                        "the loop." else ""),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                info.params.filter { it !is PathParam && it.key !in setOf("gradient_roll", "rotate", "flip_horizontal", "flip_vertical") }.forEach { param ->
+                info.params.filter { it !is PathParam && it !is CanvasParam && it.key !in setOf("gradient_roll", "rotate", "flip_horizontal", "flip_vertical", "blur", "mirror", "flip") }.forEach { param ->
                     ParamControl(param, values) { v -> LightEngine.updateSettings(lightId) { it.withValue(param.key, v) } }
                 }
             }

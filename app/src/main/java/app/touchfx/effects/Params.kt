@@ -151,6 +151,8 @@ abstract class Effect {
 }
 
 enum class EffectCategory(val title: String) {
+    /** Played live with your fingers; shown first. Strip and matrix effects, marked 1d / 2d. */
+    TOUCH("Touch"),
     CLASSIC("Classic"), ATMOSPHERIC("Atmospheric"), BPM("Beat synced"), SIMPLE("Simple"),
     BANDS("Bands"), AMBIENT("No audio"), EXTRA("Extras"),
     /** Strip effects ported from WLED. */
@@ -169,11 +171,16 @@ class EffectInfo(
     val audioReactive: Boolean = category != EffectCategory.AMBIENT,
     /** Runs other effects (Effect Chase, Blend); can't be chosen inside such an effect. */
     val composite: Boolean = false,
-    /** Played live by touch: the light's screen offers its touch screen ([RenderContext.touches]). */
-    val touch: Boolean = false,
+    /**
+     * Played live by touch: the light's screen offers its touch screen ([RenderContext.touches]),
+     * which shows this hint on how to play it.
+     */
+    val touchHint: String? = null,
+    /** Needs a matrix; true for the Matrix group, set by hand for 2D effects in other groups. */
+    val is2d: Boolean = category == EffectCategory.MATRIX,
     val create: () -> Effect,
 ) {
-    val is2d get() = category == EffectCategory.MATRIX
+    val touch get() = touchHint != null
 
     /**
      * Key of the effect's "use the gradient" switch (LedFx `use_grad` / `use_gradient`), if it has

@@ -92,25 +92,50 @@ These effects are made for groups and for combining effects:
 - **Blend** puts one effect over another, e.g. *Texter* (scrolling text) over a plasma. Choose a
   **Background effect** and a **Foreground effect**, a **Blend mode** and the **Amount**.
 
-## 6. Touch Plasma
+## 6. Effects played by touch
 
-**Touch Plasma** is a matrix effect you play with your fingers. Choose it for a matrix or a group
-of panels and tap **Play by touch**: the screen shows the light as it looks now.
+Some effects are played with your fingers. They have their own group, **Touch**, at the top of
+the effect list. Names ending in **1d** are for strips (Touch Plasma, Paint, Flick), names ending
+in **2d** for matrices (Touch Plasma, Paint, Ink, Lava Lamp, Touch Spotlight); a matrix light
+offers both. Choose one and tap
+**Play by touch**: the screen shows the light as it looks now. Touch it, with several fingers at
+once if you like; the effect's settings are below the picture, so you can change them while
+playing. On a strip only how far along you touch counts.
 
-- Touch and drag: the plasma's rings spread from under your finger. Up to three fingers make three
-  centres whose waves run through each other.
-- **Follow** sets how quickly the centres catch up with your fingers; **When you let go** keeps
-  them where they are (*Stay*) or lets them wander slowly (*Drift*).
-- **Speed**, **Rings** and **Background flow** shape the plasma. It flows on its own, not on the
-  beat; **Music** lets the volume pack the rings closer. The settings are below the picture, so you
-  can change them while playing, and the XY pad works too (Speed, Size, Intensity).
+- **Touch Plasma:** the plasma's rings spread from under your finger; up to three fingers make
+  three centres whose waves run through each other. **Follow** sets how quickly the centres catch
+  up; **When you let go** keeps them (*Stay*) or lets them wander (*Drift*). **Speed**, **Rings**
+  and **Background flow** shape it; it flows on its own, not on the beat, and **Music** lets the
+  volume pack the rings closer.
+- **Paint:** paint with your finger. **Brush**: *Paint*, *Erase to black* or *Wipe back to the
+  base*; **Brush colour** from the palette where you paint, changing over time, or one colour;
+  **Brush size** and **Soft edge**. The **Base** under the paint is the palette, a colour, black
+  or a moving palette. **Start covered in black** makes the light start black, and wiping uncovers
+  the base. **Fade back** lets the painting melt away (0 keeps it); **Music** makes it pulse with
+  the bass. The painting is kept with the light's settings after every stroke, so **Save current**
+  (presets) and **Save scene** keep it; **Clear painting** starts again.
+- **Ink:** drag through the light to push the liquid and pour in ink; it curls and mixes. **Push**,
+  **Finger size**, **Current** (the liquid's own swirl) and **Fade**; **Idle ink** keeps a drop
+  wandering when nobody touches, **Music** lets kicks stir it.
+- **Lava Lamp 2d:** wax heated at the bottom rises, cools and sinks. Touching heats the wax under
+  your finger so it swells and rises from there; **Music** lets the bass heat the lamp. **Blobs**,
+  **Blob size**, **Speed**, **Background glow**.
+- **Touch Spotlight:** the light stays dark except circles under your fingers that show another
+  effect (choose it under **Effect in the light**; it uses the light's own settings for it).
+  **Circle size**, **Soft edge**, **Background** (how much shows outside), and whether a circle
+  fades out or stays when you let go.
+- **Flick:** swipe along the strip and a comet shoots off the way you swiped, as fast as your
+  finger; a tap makes a flash. **Throw**, **Slowing**, **Tail length**, **Fade**, and **At the
+  ends**: bounce, come round the other end, or run out. **Comets on kicks** throws comets in from
+  the ends on the beat.
 - **Record a loop:** choose how many **Bars** (1 to 16) and tap **Record**. The next beats count
   in **3, 2, 1** over the picture; recording starts on the beat after "1" and stops by itself
-  after that many bars; then the plasma plays what your fingers did
+  after that many bars; then the effect plays what your fingers did
   as a loop, in time with the music, faster or slower as the tempo changes. Touch the light to take
   over; let go and the loop carries on. **Stop** while recording brings back the previous loop,
   **Clear** removes it. Without music, use tap tempo (Audio tab), or the recording waits for a beat.
 - **Save current** (presets) and scenes keep the loop with the other settings.
+
 
 ## 7. Scenes and playlists
 

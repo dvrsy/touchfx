@@ -104,7 +104,7 @@ class Matrix2dTest {
         val analyzer = AudioAnalyzer()
         val hop = AudioAnalyzer.SAMPLE_RATE / 60
         val buf = FloatArray(hop)
-        val matrix = Effects.all.filter { it.category == EffectCategory.MATRIX }
+        val matrix = Effects.all.filter { it.is2d }
         assertTrue(matrix.size >= 2)
         for (info in matrix) {
             for ((w, h) in listOf(1 to 1, 8 to 8, 32 to 16, 5 to 1)) {

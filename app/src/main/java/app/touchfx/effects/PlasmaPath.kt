@@ -29,8 +29,9 @@ class PlasmaPath(val bars: Int, val slots: List<List<Touch>>) {
         val f = (pos - i).toFloat()
         val a = slots[i]
         val b = slots[(i + 1) % slots.size]
-        if (a.size != b.size) return a
-        return a.indices.map { k -> Touch(a[k].x + (b[k].x - a[k].x) * f, a[k].y + (b[k].y - a[k].y) * f) }
+        // Recorded fingers count as finger 1, 2, 3 (ids), so effects can follow each one.
+        if (a.size != b.size) return a.mapIndexed { k, t -> Touch(t.x, t.y, k.toLong()) }
+        return a.indices.map { k -> Touch(a[k].x + (b[k].x - a[k].x) * f, a[k].y + (b[k].y - a[k].y) * f, k.toLong()) }
     }
 
     fun format(): String = buildString {

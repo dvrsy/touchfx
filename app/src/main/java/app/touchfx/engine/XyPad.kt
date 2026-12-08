@@ -69,6 +69,8 @@ object XyPad {
             "wled_lightning" to m("speed"), "wled_blobs" to m("speed"), "wled_octopus" to m("speed"), "wled_soap" to m("speed"),
             "plasmawled" to inv("speed"), "concentric" to m("idle_speed"), "texter2d" to m("speed_option_1"),
             "equalizer2d" to m("spin_multiplier"), "radial" to m("spin"), "touch_plasma2d" to m("speed"),
+            "touch_plasma" to m("speed"), "touch_lava2d" to m("speed"), "touch_ink2d" to m("current"),
+            "touch_flick" to m("speed"),
         ),
         PadTarget.SIZE to mapOf(
             "scan" to m("scan_width"), "scan_and_flare" to m("scan_width"), "scan_multi" to m("scan_width"),
@@ -79,6 +81,9 @@ object XyPad {
             "plasma2d" to inv("density"), "concentric" to m("gradient_scale"),
             "plasmawled" to inv("stretch_horizontal", "stretch_vertical"),
             "texter2d" to m("height_percent"), "radial" to inv("source_pixels"), "touch_plasma2d" to inv("density"),
+            "touch_plasma" to inv("density"), "touch_paint" to m("brush_size"), "touch_paint2d" to m("brush_size"),
+            "touch_ink2d" to m("brush_size"), "touch_lava2d" to m("blob_size"), "touch_spotlight2d" to m("radius"),
+            "touch_flick" to m("tail"),
         ),
         PadTarget.INTENSITY to mapOf(
             "energy" to m("sensitivity"), "blade_power_plus" to m("multiplier"),
@@ -90,7 +95,9 @@ object XyPad {
             "texter2d" to m("multiplier"), "wled_blink" to m("intensity"), "wled_lightning" to m("intensity"),
             "wled_gravfreq" to m("intensity"), "wled_blobs" to m("intensity"),
             "concentric" to m("power_multiplier"), "plasmawled" to m("size_multiplication"),
-            "touch_plasma2d" to m("music"),
+            "touch_plasma2d" to m("music"), "touch_plasma" to m("music"), "touch_paint" to m("music"),
+            "touch_paint2d" to m("music"), "touch_ink2d" to m("push"), "touch_lava2d" to m("music"),
+            "touch_spotlight2d" to m("background"),
         ),
     )
 
@@ -101,6 +108,7 @@ object XyPad {
             listOf(
                 "energy", "spectrum", "wavelength", "magnitude", "pitchSpectrum", "blade_power_plus", "power", "rain",
                 "sparkle", "hierarchy", "vumeter", "bands", "bands_matrix", "blocks", "equalizer", "equalizer2d", "matrix_test",
+                "touch_paint", "touch_paint2d",
             ).associateWith { Timing.NONE }
 
     fun timing(effectId: String): Timing = TIMING[effectId] ?: Timing.CLOCK
