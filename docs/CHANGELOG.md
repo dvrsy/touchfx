@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **XY pad:** with one light running, the line under the axis menus now reads "the one running
+  light" instead of "all 1 running lights".
+
 ## TouchFx 0.3.0 (2026-12-08)
 
 - **Segment Chase: new Pattern mode**, like a drum machine. Each device of a group (or part of a

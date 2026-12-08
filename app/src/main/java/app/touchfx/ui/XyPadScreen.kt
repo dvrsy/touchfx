@@ -111,11 +111,7 @@ fun XyPadScreen(onDismiss: () -> Unit, lightId: String? = null) {
                         else -> listOf(xUsed, yUsed).filter { it != PadTarget.NONE }.distinct().joinToString(" · ") { t ->
                             val n = available[t] ?: 0
                             val beat = t == PadTarget.TIME && effects.any { XyPad.timing(it) == Timing.BEAT }
-                            "${t.label}: " + when {
-                                single != null -> "works on this light"
-                                n == running.size -> "all ${running.size} running lights"
-                                else -> "$n of ${running.size} running lights"
-                            } + (if (beat) " (beat effects: ¼, ½, 2× or 4× time)" else "") +
+                            "${t.label}: " + XyPad.reachText(n, running.size, single != null) + (if (beat) " (beat effects: ¼, ½, 2× or 4× time)" else "") +
                                 (if (t == PadTarget.STROBE) " (left: steady, right: on the beat)" else "")
                         }.ifEmpty { "Choose what the axes change." }
                     },

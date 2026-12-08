@@ -119,6 +119,17 @@ object XyPad {
         "random_flash", "wled_blobs", "matrix_test",
     )
 
+    /**
+     * Which lights an axis reaches, as shown under the axis menus: [works] of the [running]
+     * lights; [single] when the pad belongs to one light's screen.
+     */
+    fun reachText(works: Int, running: Int, single: Boolean): String = when {
+        single -> "works on this light"
+        running == 1 -> "the one running light"
+        works == running -> "all $running running lights"
+        else -> "$works of $running running lights"
+    }
+
     /** True if [target] does something on effect [effectId]. */
     fun affects(target: PadTarget, effectId: String): Boolean = when (target) {
         PadTarget.NONE -> false

@@ -228,4 +228,12 @@ class XyPadTest {
         assertTrue(one.appliesTo("g"))
         assertFalse(one.appliesTo("f1"))
     }
+
+    @Test
+    fun reachTextReadsWellForOneOrManyLights() {
+        assertEquals("the one running light", XyPad.reachText(1, 1, single = false))
+        assertEquals("all 3 running lights", XyPad.reachText(3, 3, single = false))
+        assertEquals("1 of 3 running lights", XyPad.reachText(1, 3, single = false))
+        assertEquals("works on this light", XyPad.reachText(1, 1, single = true))
+    }
 }
