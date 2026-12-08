@@ -14,8 +14,8 @@ android {
         applicationId = "app.touchfx"
         minSdk = 29          // Android 10: needed to capture music played on the phone
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     // Release signing reads keystore.properties (not committed):

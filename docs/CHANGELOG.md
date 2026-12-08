@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## TouchFx 0.3.0 (2026-12-08)
 
 - **Segment Chase: new Pattern mode**, like a drum machine. Each device of a group (or part of a
   strip) is a track; a grid of up to 16 steps says which tracks light up on each step, loud or
