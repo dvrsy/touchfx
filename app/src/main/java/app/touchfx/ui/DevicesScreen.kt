@@ -101,6 +101,7 @@ fun DevicesScreen(padding: PaddingValues, onOpenWled: (String) -> Unit) {
                 device = device,
                 virtuals = virtuals,
                 warning = DeviceReach.deviceWarning(status[device.id]),
+                soundSyncing = device.kind == DeviceKind.WLED && DeviceReach.soundSyncing(device.audioSync, status[device.id]),
                 onEdit = { editing = device },
                 onOpenWled = { onOpenWled(device.id) },
             )
@@ -111,7 +112,7 @@ fun DevicesScreen(padding: PaddingValues, onOpenWled: (String) -> Unit) {
 }
 
 @Composable
-private fun DeviceCard(device: DeviceConfig, virtuals: List<VirtualConfig>, warning: String?, onEdit: () -> Unit, onOpenWled: () -> Unit) {
+private fun DeviceCard(device: DeviceConfig, virtuals: List<VirtualConfig>, warning: String?, soundSyncing: Boolean, onEdit: () -> Unit, onOpenWled: () -> Unit) {
     val users = virtuals.filter { v -> v.segments.any { it.deviceId == device.id } }
     val active = users.filter { it.enabled }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
@@ -131,8 +132,9 @@ private fun DeviceCard(device: DeviceConfig, virtuals: List<VirtualConfig>, warn
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                // A Sound Sync device that is offline shows only the warning below.
                 val audioSync = device.audioSync && device.kind == DeviceKind.WLED
-                Text(
+                if (!audioSync || soundSyncing) Text(
                     when {
                         audioSync -> "Sound Sync only"
                         active.isEmpty() -> "Idle"

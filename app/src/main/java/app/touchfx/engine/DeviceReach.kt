@@ -93,8 +93,15 @@ object DeviceReach {
     }
 
     /**
-     * The note for a light of which [soundOnly] of its [total] devices get only the sound, so they
-     * don't show the light's effect; null when all of them show it.
+     * True if a device set to Sound Sync only ([audioSync]) is getting the sound now. One that is
+     * offline or away isn't, so its card shows only that warning, not "Sound Sync only" as well.
+     */
+    fun soundSyncing(audioSync: Boolean, status: DeviceStatus?): Boolean =
+        audioSync && getsFrames(status ?: DeviceStatus.UNKNOWN)
+
+    /**
+     * The note for a light of which [soundOnly] of its [total] devices get only the sound (count
+     * them with [soundSyncing]), so they don't show the light's effect; null when none do.
      */
     fun soundOnlyNote(soundOnly: Int, total: Int): String? = when {
         soundOnly <= 0 || total <= 0 -> null

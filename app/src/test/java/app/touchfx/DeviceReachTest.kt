@@ -86,6 +86,15 @@ class DeviceReachTest {
     }
 
     @Test
+    fun offlineSoundSyncDevicesShowOnlyThatTheyAreOffline() {
+        assertTrue(DeviceReach.soundSyncing(true, DeviceStatus.ONLINE))
+        assertTrue(DeviceReach.soundSyncing(true, null)) // not checked yet
+        assertFalse(DeviceReach.soundSyncing(true, DeviceStatus.OFFLINE))
+        assertFalse(DeviceReach.soundSyncing(true, DeviceStatus.NOT_LOCAL))
+        assertFalse(DeviceReach.soundSyncing(false, DeviceStatus.ONLINE))
+    }
+
+    @Test
     fun deviceWarnings() {
         assertNull(DeviceReach.deviceWarning(DeviceStatus.ONLINE))
         assertNull(DeviceReach.deviceWarning(null))

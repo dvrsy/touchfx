@@ -174,7 +174,7 @@ fun LightsScreen(
                     virtual.segments.map { it.deviceId }.distinct().mapNotNull { status[it] }
                 ),
                 note = virtual.segments.map { it.deviceId }.distinct().let { ids ->
-                    DeviceReach.soundOnlyNote(devices.count { it.id in ids && it.audioSync }, ids.size)
+                    DeviceReach.soundOnlyNote(devices.count { it.id in ids && DeviceReach.soundSyncing(it.audioSync, status[it.id]) }, ids.size)
                 },
                 onClick = { onOpen(virtual.id) },
                 onToggle = { on -> LightEngine.setEnabled(virtual.id, on) },

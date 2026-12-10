@@ -9,6 +9,13 @@ beat you tap. It turns that into real-time effects and streams them over Wi‑Fi
 [WLED](https://kno.wled.ge/) controllers at 60 frames per second: LED strips, groups of devices and
 LED matrices. No PC needed.
 
+### Why a phone?
+
+LedFx setups usually need a Raspberry Pi, a mini PC or a laptop running next to the lights. I
+built TouchFx because a spare phone does the job more easily: it already has a microphone, Wi‑Fi,
+a battery and a touch screen to play the lights with, and it fits on a shelf or a DJ desk. Any old
+phone with Android 10 or newer will do; it can stay plugged in and run TouchFx with the screen off.
+
 > Unofficial project, not affiliated with or endorsed by the LedFx or WLED teams.
 
 <p align="center">
@@ -55,7 +62,8 @@ edit.
 - **Groups and matrices:** combine devices or parts of them into one light; side-by-side panels.
 - **Scenes, hold-to-play scenes and playlists**, plus an **XY pad** to change running effects live.
 - **Audio:** microphone, phone audio or **tap tempo**; silence threshold; kick and tempo tracking.
-- **WLED:** automatic discovery, DDP streaming, the WLED web page inside the app.
+- **WLED:** automatic discovery, DDP streaming, the WLED web page inside the app; **Sound Sync
+  only** sends just the sound to WLEDs that play their own sound-reactive effects.
 - **Backup and restore** of everything as a JSON file.
 - A dark, mixer-style interface.
 
