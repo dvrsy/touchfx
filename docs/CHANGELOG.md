@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## TouchFx 0.4.0 (2026-12-10)
 
 - **Sound Sync only:** under **⋮ → Sound Sync only…**, pick all or some WLEDs to
   get the phone's audio instead of TouchFx effects (WLED Audio Sync), so they play their own
