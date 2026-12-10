@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Sound Sync only:** under **⋮ → Sound Sync only…**, pick all or some WLEDs to
+  get the phone's audio instead of TouchFx effects (WLED Audio Sync), so they play their own
+  sound-reactive effects. Saved with each device and in backups.
+- **Lights that stop answering no longer make the others stutter.** Before, a WLED that was
+  switched off or dropped off the Wi-Fi while getting effects could freeze all lights for over a
+  second at a time. Offline lights now get nothing and are checked every 2 seconds, so they pick
+  up again within seconds of coming back.
 - **XY pad:** with one light running, the line under the axis menus now reads "the one running
   light" instead of "all 1 running lights".
 

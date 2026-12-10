@@ -36,6 +36,7 @@ import app.touchfx.model.Playlist
 import app.touchfx.model.Scene
 import app.touchfx.model.SceneKind
 import app.touchfx.model.VirtualConfig
+import app.touchfx.net.AudioSyncSender
 import app.touchfx.net.DdpSender
 import app.touchfx.net.DeviceMonitor
 import java.net.InetAddress
@@ -291,6 +292,17 @@ object LightEngine {
     fun updateDevice(id: String, change: (DeviceConfig) -> DeviceConfig) {
         _devices.update { list -> list.map { if (it.id == id) change(it) else it } }
         syncVirtuals()
+        save()
+    }
+
+    /**
+     * The WLED devices in [ids] get only the sound (WLED Audio Sync) and play their own
+     * sound-reactive effects; the other WLEDs get TouchFx effects as usual.
+     */
+    fun setAudioSync(ids: Set<String>) {
+        _devices.update { list ->
+            list.map { if (it.kind == DeviceKind.WLED) it.copy(audioSync = it.id in ids) else it }
+        }
         save()
     }
 
@@ -555,6 +567,9 @@ object LightEngine {
     private fun loop() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)
         val sender = DdpSender()
+        val syncSender = AudioSyncSender()
+        val syncTargets = ArrayList<InetAddress>()
+        var lastTargets: Map<String, InetAddress>? = null
         val virtualRuntimes = HashMap<String, VirtualRuntime>()
         val deviceRuntimes = HashMap<String, DeviceRuntime>()
         val buffers = HashMap<String, IntArray>()
@@ -585,7 +600,13 @@ object LightEngine {
                 lastNanos = now
 
                 val devices = _devices.value
+                // Devices that are offline or away aren't in here; they return when they answer again.
                 val targets = monitor.targets
+                if (targets !== lastTargets) {
+                    lastTargets = targets
+                    sender.retainOnly(targets.values)
+                    syncSender.retainOnly(targets.values)
+                }
                 val virtuals = _virtuals.value
                 val paused = _paused.value
                 val master = _masterBrightness.value
@@ -629,12 +650,16 @@ object LightEngine {
                     }
                 }
 
-                // Only devices that an enabled virtual drives are streamed to, so the others
-                // fall back to their own WLED effects.
+                // WLEDs set to "sound only" get the sound and play their own effects. Of the others,
+                // only devices that an enabled virtual drives are streamed to, so the rest fall back
+                // to their own WLED effects.
+                syncTargets.clear()
                 for (dev in devices) {
-                    val rt = deviceRuntimes[dev.id] ?: continue
-                    if (rt.covered && dev.kind == DeviceKind.WLED && dev.id !in paused) sendDevice(dev, rt, sender, targets)
+                    if (dev.kind != DeviceKind.WLED || dev.id in paused) continue
+                    if (dev.audioSync) targets[dev.id]?.let { syncTargets += it }
+                    else if (deviceRuntimes[dev.id]?.covered == true) sendDevice(dev, deviceRuntimes.getValue(dev.id), sender, targets)
                 }
+                syncSender.send(audio, syncTargets)
 
                 if (virtualRuntimes.size > virtuals.size) {
                     val ids = virtuals.mapTo(HashSet()) { it.id }
@@ -659,6 +684,7 @@ object LightEngine {
             Log.e(TAG, "Render loop crashed", e)
         } finally {
             sender.close()
+            syncSender.close()
         }
     }
 
@@ -756,16 +782,13 @@ object LightEngine {
     }
 
     /**
-     * Sends [dev]'s frame, but only to an address [DeviceMonitor] found on a network the phone is
-     * directly connected to: never over mobile data, and never waiting for a name lookup here.
+     * Sends [dev]'s frame, but only to an address [DeviceMonitor] lists: on a network the phone is
+     * directly connected to (never over mobile data) and not offline. Never waits: no name lookup
+     * here, and a device that stops answering only loses its own packets ([DdpSender]).
      */
     private fun sendDevice(dev: DeviceConfig, rt: DeviceRuntime, sender: DdpSender, targets: Map<String, InetAddress>) {
         val addr = targets[dev.id] ?: return
-        try {
-            sender.send(addr, rt.pixels)
-        } catch (e: Exception) {
-            // Unreachable for now (e.g. the network just changed); the monitor sorts it out.
-        }
+        sender.send(addr, rt.pixels)
     }
 
     // ---------------------------------------------------------------- backup / restore

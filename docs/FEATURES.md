@@ -53,9 +53,16 @@ source; 10 effects come from WLED; the rest are TouchFx's own.
 - **Only over the local network:** frames go only to devices on a network the phone is directly
   connected to (Wi-Fi, Ethernet, its own hotspot), never over mobile data. Devices that don't
   answer are marked **Offline** on the Devices and Lights tabs.
+- **Lights may come and go:** any light can stop answering at any time without the others
+  stuttering. Offline lights get nothing and are checked every 2 seconds; they pick up again by
+  themselves within seconds of coming back.
 - **Lights:** each device has its own light; **groups** combine devices or parts of them (span or
   copy, reversed segments, several LEDs per pixel). A device shows one light at a time, as in LedFx.
 - **Matrices:** rows, zig-zag wiring and rotation per light; groups of panels side by side or stacked.
+- **Sound Sync only** (⋮ menu): all or chosen WLEDs get the phone's audio as WLED
+  Audio Sync (volume, beat and 16 frequency channels, about 60 times a second) instead of effects,
+  and play their own sound-reactive effects. Sent to each device directly, so the local-network
+  rule still applies.
 - **The WLED web page opens inside the app**; streaming to that device pauses meanwhile.
 - **Brightness:** a master slider and one per light.
 

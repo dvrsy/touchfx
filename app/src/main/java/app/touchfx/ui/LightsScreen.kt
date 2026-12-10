@@ -173,6 +173,9 @@ fun LightsScreen(
                 warning = DeviceReach.lightWarning(
                     virtual.segments.map { it.deviceId }.distinct().mapNotNull { status[it] }
                 ),
+                note = virtual.segments.map { it.deviceId }.distinct().let { ids ->
+                    DeviceReach.soundOnlyNote(devices.count { it.id in ids && it.audioSync }, ids.size)
+                },
                 onClick = { onOpen(virtual.id) },
                 onToggle = { on -> LightEngine.setEnabled(virtual.id, on) },
                 onOpenWled = { device?.let { onOpenWled(it.id) } },
@@ -209,6 +212,7 @@ private fun LightCard(
     device: DeviceConfig?,
     pixels: IntArray?,
     warning: String?,
+    note: String?,
     onClick: () -> Unit,
     onToggle: (Boolean) -> Unit,
     onOpenWled: () -> Unit,
@@ -244,6 +248,9 @@ private fun LightCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (note != null) {
+                        Text(note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    }
                     if (warning != null) {
                         Text(warning, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                     }

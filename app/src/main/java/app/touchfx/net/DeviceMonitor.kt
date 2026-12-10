@@ -28,7 +28,10 @@ import java.util.concurrent.Executors
 class DeviceMonitor(context: Context, private val devices: () -> List<DeviceConfig>) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
 
-    /** Address to stream to, per device id; only devices on a local network are in it. */
+    /**
+     * Address to stream to, per device id: devices on a local network that aren't offline
+     * ([DeviceReach.getsFrames]). A new map whenever it changes, so users can compare by identity.
+     */
     @Volatile var targets: Map<String, InetAddress> = emptyMap()
         private set
 
@@ -38,7 +41,7 @@ class DeviceMonitor(context: Context, private val devices: () -> List<DeviceConf
     private class Entry(val host: String) {
         var address: InetAddress? = null
         var nextResolveMs = 0L
-        var nextCheckMs = 0L
+        @Volatile var nextCheckMs = 0L
         @Volatile var misses = 0
         @Volatile var checked = false
         @Volatile var checking = false
@@ -96,26 +99,28 @@ class DeviceMonitor(context: Context, private val devices: () -> List<DeviceConf
             }
             val addr = e.address
             val local = addr != null && DeviceReach.isLocal(addr.address, subnets)
-            if (addr != null && local) newTargets[dev.id] = addr
             when {
                 subnets.isEmpty() || (addr != null && !local) -> { e.misses = 0; newStatus[dev.id] = DeviceStatus.NOT_LOCAL }
                 addr == null -> { e.misses = DeviceReach.MISSES_FOR_OFFLINE; newStatus[dev.id] = DeviceStatus.OFFLINE }
                 else -> {
                     if (now >= e.nextCheckMs && !e.checking) {
                         e.checking = true
-                        e.nextCheckMs = now + CHECK_MS
                         val entry = e
                         probes.execute {
                             entry.misses = if (answers(addr)) 0 else entry.misses + 1
                             entry.checked = true
+                            // Counted from the answer (or time-out), so slow checks don't pile up.
+                            entry.nextCheckMs = System.currentTimeMillis() +
+                                DeviceReach.nextCheckMs(DeviceReach.status(true, entry.misses))
                             entry.checking = false
                         }
                     }
                     newStatus[dev.id] = if (!e.checked) DeviceStatus.UNKNOWN else DeviceReach.status(true, e.misses)
                 }
             }
+            if (addr != null && DeviceReach.getsFrames(newStatus.getValue(dev.id))) newTargets[dev.id] = addr
         }
-        targets = newTargets
+        if (newTargets != targets) targets = newTargets
         if (newStatus != _status.value) _status.value = newStatus
     }
 
@@ -156,7 +161,6 @@ class DeviceMonitor(context: Context, private val devices: () -> List<DeviceConf
     private companion object {
         const val TAG = "DeviceMonitor"
         const val TICK_MS = 1000L
-        const val CHECK_MS = 10_000L
         const val RESOLVE_MS = 60_000L
         const val RETRY_RESOLVE_MS = 5_000L
         /** Mobile data interfaces, in case Android doesn't list the network (e.g. while it starts). */

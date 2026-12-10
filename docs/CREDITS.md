@@ -36,6 +36,9 @@ WLED credits them:
 | Tartan | Elliott Kember, modified by Andrew Tuline |
 | Blink, Blink Rainbow, Bpm, Lightning | WLED contributors |
 
+The Audio Sync packets (`engine/AudioSync.kt`) follow the packet layout and frequency channels
+of WLED's AudioReactive usermod (`audio_reactive.h`); the code is TouchFx's own.
+
 ## FastLED
 
 WLED's beat, easing and scaling helpers used by these effects derive from

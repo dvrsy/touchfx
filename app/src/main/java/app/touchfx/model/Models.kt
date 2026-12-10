@@ -71,9 +71,15 @@ data class DeviceConfig(
     val kind: DeviceKind,
     val host: String = "",
     val ledCount: Int,
+    /**
+     * WLED only: gets just the sound (WLED Audio Sync) instead of TouchFx effects, and plays its
+     * own sound-reactive effects to it. Missing in data saved before it existed: off.
+     */
+    val audioSync: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("name", name).put("kind", kind.name).put("host", host).put("leds", ledCount)
+        .apply { if (audioSync) put("audio_sync", true) }
 
     companion object {
         fun fromJson(o: JSONObject) = DeviceConfig(
@@ -82,6 +88,7 @@ data class DeviceConfig(
             kind = DeviceKind.parse(o.optString("kind")),
             host = o.optString("host", ""),
             ledCount = o.optInt("leds", 60).coerceIn(1, MAX_LEDS),
+            audioSync = o.optBoolean("audio_sync", false),
         )
     }
 }

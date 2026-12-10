@@ -131,14 +131,16 @@ private fun DeviceCard(device: DeviceConfig, virtuals: List<VirtualConfig>, warn
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                val audioSync = device.audioSync && device.kind == DeviceKind.WLED
                 Text(
                     when {
+                        audioSync -> "Sound Sync only"
                         active.isEmpty() -> "Idle"
                         active.size == 1 && active[0].isDevice == device.id -> "Showing its own light"
                         else -> "Driven by " + active.joinToString { it.name }
-                    } + if (users.any { it.isGroup }) " · in ${users.count { it.isGroup }} group(s)" else "",
+                    } + if (!audioSync && users.any { it.isGroup }) " · in ${users.count { it.isGroup }} group(s)" else "",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (active.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                    color = if (active.isEmpty() && !audioSync) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                 )
                 if (warning != null) {
                     Text(warning, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)

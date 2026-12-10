@@ -46,6 +46,25 @@ class DeviceReachTest {
     }
 
     @Test
+    fun offlineDevicesGetNoFramesUntilTheyAnswerAgain() {
+        // Not checked yet, or one missed answer: keep sending, it may only be a lost reply.
+        assertTrue(DeviceReach.getsFrames(DeviceReach.status(local = true, misses = 0)))
+        assertTrue(DeviceReach.getsFrames(DeviceStatus.UNKNOWN))
+        assertTrue(DeviceReach.getsFrames(DeviceReach.status(local = true, misses = 1)))
+        // Offline: no frames, but it is checked every 2 s instead of every 10 s.
+        val off = DeviceReach.status(local = true, misses = 5)
+        assertFalse(DeviceReach.getsFrames(off))
+        assertEquals(2_000L, DeviceReach.nextCheckMs(off))
+        // It answers again: frames at once, back to normal checks.
+        val back = DeviceReach.status(local = true, misses = 0)
+        assertTrue(DeviceReach.getsFrames(back))
+        assertEquals(10_000L, DeviceReach.nextCheckMs(back))
+        // A device that just went quiet is checked again soon, so it's known to be offline soon.
+        assertEquals(2_000L, DeviceReach.nextCheckMs(DeviceReach.status(local = true, misses = 1)))
+        assertFalse(DeviceReach.getsFrames(DeviceStatus.NOT_LOCAL))
+    }
+
+    @Test
     fun lightWarnings() {
         val on = DeviceStatus.ONLINE; val off = DeviceStatus.OFFLINE; val away = DeviceStatus.NOT_LOCAL
         assertNull(DeviceReach.lightWarning(emptyList()))
@@ -56,6 +75,14 @@ class DeviceReachTest {
         assertEquals("All devices offline", DeviceReach.lightWarning(listOf(off, off)))
         assertEquals("Not on this network · nothing is sent", DeviceReach.lightWarning(listOf(away, away)))
         assertEquals("All devices offline", DeviceReach.lightWarning(listOf(away, off)))
+    }
+
+    @Test
+    fun soundOnlyNotes() {
+        assertNull(DeviceReach.soundOnlyNote(0, 2))
+        assertEquals("Sound Sync only", DeviceReach.soundOnlyNote(1, 1))
+        assertEquals("Sound Sync only", DeviceReach.soundOnlyNote(3, 3))
+        assertEquals("Sound Sync only on 1 of 3 devices", DeviceReach.soundOnlyNote(1, 3))
     }
 
     @Test

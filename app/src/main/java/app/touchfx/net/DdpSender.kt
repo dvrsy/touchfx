@@ -1,25 +1,29 @@
 package app.touchfx.net
 
-import java.net.DatagramPacket
-import java.net.DatagramSocket
 import java.net.InetAddress
+import java.nio.ByteBuffer
 
 /**
  * Sends RGB frames with the DDP protocol (UDP port 4048). WLED switches into real-time mode
  * as soon as it receives DDP and returns to its own effects a few seconds after it stops.
+ * Never waits: see [UdpChannels].
  */
-class DdpSender {
+class DdpSender(private val port: Int = PORT) {
     companion object {
         const val PORT = 4048
         private const val HEADER = 10
         private const val MAX_PIXELS_PER_PACKET = 480 // 1440 bytes of RGB, fits one Wi-Fi frame
     }
 
-    private val socket = DatagramSocket()
+    private val channels = UdpChannels()
     private var sequence = 1
     private val packet = ByteArray(HEADER + MAX_PIXELS_PER_PACKET * 3)
+    private val buffer = ByteBuffer.wrap(packet)
 
-    /** [pixels] are 0xRRGGBB. Splits long strips across several packets. */
+    /**
+     * [pixels] are 0xRRGGBB. Splits long strips across several packets. If a packet is dropped
+     * (the device isn't answering), the rest of this frame is skipped; the next frame redraws it all.
+     */
     fun send(address: InetAddress, pixels: IntArray) {
         sequence = if (sequence >= 15) 1 else sequence + 1
         var offset = 0
@@ -47,10 +51,14 @@ class DdpSender {
                 packet[p++] = (c shr 8).toByte()
                 packet[p++] = c.toByte()
             }
-            socket.send(DatagramPacket(packet, HEADER + length, address, PORT))
+            buffer.clear().limit(HEADER + length)
+            if (!channels.send(address, port, buffer)) return
             offset += count
         }
     }
 
-    fun close() = socket.close()
+    /** Closes the sockets of devices that no longer get frames. */
+    fun retainOnly(keep: Collection<InetAddress>) = channels.retainOnly(keep)
+
+    fun close() = channels.close()
 }

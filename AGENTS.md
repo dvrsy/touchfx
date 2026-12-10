@@ -18,7 +18,7 @@ JDK 17–21 is required (Gradle 8.11 does not run on newer Java). Kotlin package
 ## Where things go
 
 - **Logic that can live outside Android goes into pure Kotlin with unit tests**: `engine/`
-  (`VirtualLogic`, `PixelMapper`, `SceneLogic`, `PlaylistLogic`, `XyPad`, `ViewFilters`, `EffectFilters`, `DeviceReach`, `Backup`)
+  (`VirtualLogic`, `PixelMapper`, `SceneLogic`, `PlaylistLogic`, `XyPad`, `ViewFilters`, `EffectFilters`, `DeviceReach`, `AudioSync`, `Backup`)
   and `effects/`. `LightEngine` and the `ui/` screens stay thin glue. There are no UI tests; UI
   changes must be tried on a phone.
 - **New effect**: a class extending `Effect` (strip) or `Effect2D` (matrix), registered as an
@@ -33,6 +33,9 @@ JDK 17–21 is required (Gradle 8.11 does not run on newer Java). Kotlin package
   nest; their chosen effects use the light's own saved settings.
 - **Saved data** (SharedPreferences, schema 2) and **backups** (`engine/Backup.kt`, format 1) must
   stay readable: change them only with a migration and a test that loads the old form.
+- **Network**: any light may stop answering at any time and come back later; the render loop must
+  never wait for it. Send only through `net/UdpChannels` (non-blocking, one socket per device) to
+  the addresses in `DeviceMonitor.targets`; lookups and checks stay in `DeviceMonitor`.
 - **Settings UI**: build a new `ParamValues` when values change; Compose's strong skipping compares
   by instance, so mutating one in place leaves controls stale.
 

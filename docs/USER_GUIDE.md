@@ -19,6 +19,13 @@ The number of LEDs is read from WLED. To change it, tap the pencil next to the d
 **Number of LEDs** on the light's screen; **From WLED** reads it again). The globe
 button opens the WLED web page inside the app.
 
+**Only the sound:** to use WLED's own sound-reactive effects with the phone as the microphone,
+open **⋮ → Sound Sync only…** and tick **All WLED devices** or just the ones you want. In
+each of those WLEDs, open **Config → Usermods → AudioReactive**, set **Sync** mode to **Receive**
+(port 11988) and pick a sound-reactive effect there. They then get no TouchFx effects (their
+lights say "Sound Sync only"); the other WLEDs and preview strips carry on as usual. The sound source
+and silence threshold on the **Audio** tab apply as usual.
+
 ## 2. Matrices (LED panels)
 
 A new device is treated as a strip. If it is a matrix, tell TouchFx its shape:
@@ -217,7 +224,9 @@ one JSON file. **⋮ → Restore from file…** loads it again (it replaces the 
   "Listening", not "Silence" (lower the silence threshold).
 - **WLED not found:** same Wi‑Fi? Add it by IP address (shown in the WLED app or your router).
 - **"Offline" under a device or light:** the WLED controller doesn't answer: is it switched on,
-  and is its address still right? The warning appears after two missed checks, about 20 seconds.
+  and is its address still right? The warning appears after two missed checks, about 10 to 20
+  seconds. Meanwhile the other lights carry on without stuttering. When it answers again, it
+  gets the effect back within a few seconds by itself; there's no need to restart.
 - **"Not on this network · nothing is sent":** the phone isn't connected to the network that
   device is on (for example you're away from home on mobile data). TouchFx then sends it nothing,
   so it doesn't use mobile data. It works over Wi-Fi, Ethernet and the phone's own hotspot.

@@ -11,6 +11,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -33,17 +34,19 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
- * Top-bar menu to back up everything (devices, lights, groups, scenes, own presets, settings)
- * to a JSON file and to restore it. Uses the system file picker, so no storage permission is
- * needed and the file can go to Downloads, a cloud drive, etc. A restore is checked and shown
- * for confirmation before anything is replaced.
+ * The top bar's ⋮ menu: which WLEDs get only the sound ([AudioSyncDialog]), and backups of
+ * everything (devices, lights, groups, scenes, own presets, settings) to a JSON file and back.
+ * Backups use the system file picker, so no storage permission is needed and the file can go to
+ * Downloads, a cloud drive, etc. A restore is checked and shown for confirmation before anything
+ * is replaced.
  */
 @Composable
-fun BackupMenu() {
+fun AppMenu() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<Pair<AppState, String>?>(null) }
+    var soundOnly by remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -76,6 +79,11 @@ fun BackupMenu() {
         IconButton(onClick = { open = true }) { Icon(Icons.Rounded.MoreVert, "More") }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
+                text = { Text("Sound Sync only…") },
+                onClick = { open = false; soundOnly = true },
+            )
+            HorizontalDivider()
+            DropdownMenuItem(
                 text = { Text("Back up to file…") },
                 onClick = { open = false; exportLauncher.launch("touchfx-backup-${LocalDate.now()}.json") },
             )
@@ -86,6 +94,8 @@ fun BackupMenu() {
             )
         }
     }
+
+    if (soundOnly) AudioSyncDialog(onDismiss = { soundOnly = false })
 
     pending?.let { (state, date) ->
         AlertDialog(

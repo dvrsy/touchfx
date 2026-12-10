@@ -24,7 +24,7 @@ import app.touchfx.model.VirtualConfig
 
 class BackupTest {
     private val f1 = DeviceConfig(id = "f1", name = "WLED-F1", kind = DeviceKind.WLED, host = "192.168.1.110", ledCount = 128)
-    private val f2 = DeviceConfig(id = "f2", name = "WLED-F2", kind = DeviceKind.WLED, host = "192.168.1.120", ledCount = 128)
+    private val f2 = DeviceConfig(id = "f2", name = "WLED-F2", kind = DeviceKind.WLED, host = "192.168.1.120", ledCount = 128, audioSync = true)
     private val group = VirtualConfig(
         id = "g", name = "Panels", segments = listOf(Segment("f1", 0, 127), Segment("f2", 0, 127, invert = true)),
         mapping = Mapping.SPAN, grouping = 1, rows = 8, serpentine = true, rotate = 2, panelLayout = PanelLayout.SIDE_BY_SIDE,
@@ -58,6 +58,15 @@ class BackupTest {
             back.copy(devices = emptyList(), virtuals = emptyList(), scenes = emptyList(), presets = emptyList()))
         assertEquals("Hallo Wörld", back.virtuals.first { it.id == "g" }.settings.config("texter2d")["text"])
         assertEquals("2 devices, 1 group, 1 scene, 1 own preset", Backup.summary(back))
+    }
+
+    @Test
+    fun devicesSavedBeforeSoundOnlyKeepGettingEffects() {
+        // Saved data and backups from 0.3.0 have no "audio_sync" on their devices.
+        val old = JSONObject("{\"id\":\"f1\",\"name\":\"WLED-F1\",\"kind\":\"WLED\",\"host\":\"192.168.1.110\",\"leds\":128}")
+        assertFalse(DeviceConfig.fromJson(old).audioSync)
+        assertTrue(roundTrip(state).devices.single { it.id == "f2" }.audioSync)
+        assertFalse(f1.toJson().has("audio_sync"))
     }
 
     @Test

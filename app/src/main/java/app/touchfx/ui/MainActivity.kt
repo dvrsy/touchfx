@@ -133,7 +133,7 @@ private fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onRequestPhoneAudio
                         )
                         Text(if (running) " Stop" else " Start")
                     }
-                    BackupMenu()
+                    AppMenu()
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background

@@ -31,10 +31,35 @@ class Subnet(address: ByteArray, val prefix: Int) {
     }
 }
 
-/** Rules for which devices get frames and how their state is shown; free of Android. */
+/**
+ * Rules for which devices get frames and how their state is shown; free of Android.
+ *
+ * Any light may stop answering at any time and come back seconds or minutes later. Sending never
+ * waits for one (`net/UdpChannels`), so a missing light can't make the others stutter. These rules
+ * only save work: once a device counts as offline it gets no frames, and it is checked more often,
+ * so it gets frames again within seconds of answering.
+ */
 object DeviceReach {
     /** Checks a device misses in a row before it counts as offline, so one lost answer doesn't flicker. */
     const val MISSES_FOR_OFFLINE = 2
+
+    /** Time between checks of a device that answers. */
+    const val CHECK_MS = 10_000L
+
+    /**
+     * Time between checks of a device that missed its last answer or isn't checked yet: an offline
+     * one is back soon after it answers again, and one that just went quiet is known to be offline soon.
+     */
+    const val OFFLINE_CHECK_MS = 2_000L
+
+    /**
+     * True if a device with [status] gets frames. Only offline devices and those away from the
+     * phone's networks don't; a device not checked yet or with one missed answer still does.
+     */
+    fun getsFrames(status: DeviceStatus): Boolean = status != DeviceStatus.OFFLINE && status != DeviceStatus.NOT_LOCAL
+
+    /** How long to wait after a check before checking a device with [status] again. */
+    fun nextCheckMs(status: DeviceStatus): Long = if (status == DeviceStatus.ONLINE) CHECK_MS else OFFLINE_CHECK_MS
 
     /**
      * True if [ip] lies on one of [subnets]. Only then are frames sent, so they can't leak out
@@ -65,6 +90,16 @@ object DeviceReach {
             away + off > 0 -> "${away + off} of $total devices offline"
             else -> null
         }
+    }
+
+    /**
+     * The note for a light of which [soundOnly] of its [total] devices get only the sound, so they
+     * don't show the light's effect; null when all of them show it.
+     */
+    fun soundOnlyNote(soundOnly: Int, total: Int): String? = when {
+        soundOnly <= 0 || total <= 0 -> null
+        soundOnly >= total -> "Sound Sync only"
+        else -> "Sound Sync only on $soundOnly of $total devices"
     }
 
     /** The warning for one device on the Devices tab, or null when it answers or isn't checked yet. */
