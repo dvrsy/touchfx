@@ -472,13 +472,15 @@ internal class Bar : Effect() {
         val barLen = 0.3f
         var start = 0f
         var end = 1f
+        // Invert draws the other beat of the movement, so two Bars run against each other.
+        val shown = if (p.b("invert")) 1 - phase else phase
         when (p.s("mode")) {
-            "wipe" -> if (phase == 0) end = x else start = x
+            "wipe" -> if (shown == 0) end = x else start = x
             "bounce" -> {
                 x *= (1 - barLen)
-                if (phase == 0) { start = x; end = x + barLen } else { end = 1 - x; start = 1 - (x + barLen) }
+                if (shown == 0) { start = x; end = x + barLen } else { end = 1 - x; start = 1 - (x + barLen) }
             }
-            "in-out" -> if (phase == 0) end = x else end = 1 - x
+            "in-out" -> if (shown == 0) end = x else end = 1 - x
         }
         var color = ctx.gradWrap(colorIdx)
         val skip = p.s("beat_skip")

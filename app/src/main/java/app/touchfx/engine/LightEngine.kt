@@ -42,6 +42,7 @@ import app.touchfx.net.DeviceMonitor
 import java.net.InetAddress
 import java.util.UUID
 import kotlin.math.abs
+import kotlin.math.max
 
 /**
  * The light engine: every frame (60 fps) it analyses audio, renders each virtual's effect,
@@ -772,9 +773,11 @@ object LightEngine {
             rt.r = FloatArray(renderN); rt.g = FloatArray(renderN); rt.b = FloatArray(renderN); rt.tmp = FloatArray(renderN)
         }
 
-        // Gradient roll: LedFx shifts the gradient by `gradient_roll` LEDs per frame.
-        val roll = p.f("gradient_roll")
-        rt.gradientOffset = if (roll > 0f) frac(rt.gradientOffset + roll * ctx.dt * 60f / renderN) else 0f
+        // Gradient roll: LedFx shifts the gradient by `gradient_roll` LEDs per frame, faster with
+        // the bass by `gradient_roll_bass` (#2511). A light under 50 LEDs takes as long for the
+        // gradient as one with 50, so it doesn't flicker through the colours (#3383).
+        val roll = p.f("gradient_roll") * (1f + p.f("gradient_roll_bass") * ctx.audio.lowsPower())
+        rt.gradientOffset = if (roll > 0f) frac(rt.gradientOffset + roll * ctx.dt * 60f / max(renderN, 50)) else 0f
         ctx.gradientOffset = if (pad != null) frac(rt.gradientOffset + XyPad.paletteShift(pad)) else rt.gradientOffset
         ctx.p = p
         ctx.palette = padPalette ?: Palettes.resolve(s.paletteId, s.customGradient)

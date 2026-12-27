@@ -37,6 +37,11 @@
   Bounce goes on where a round ends instead of jumping back to the start. **Bands, Bands Matrix
   and Equalizer** show levels on lights with only a few LEDs: the LED at the end of a band is as
   bright as the band reaches into it.
+- **New settings from LedFx:** **Faster roll with bass** on every music effect with a gradient
+  roll: while the bass is loud the colours roll up to 1 + this many times as fast (needs Gradient
+  roll above 0). **Bar: Swap the two halves**, so two Bars started together move against each
+  other. On lights with fewer than 50 LEDs, gradient roll is now as slow as on one with 50, so it
+  doesn't flicker through the colours.
 - **Effect preview online:** a web page plays all 70 effects on a simulated strip or matrix, made
   from the app's own effect code: <https://dvrsy.github.io/touchfx/effects/>. The documentation
   is now a website too, at <https://dvrsy.github.io/touchfx/>.

@@ -105,4 +105,22 @@ class UpstreamFixesTest {
         val corner = img[0]; val nearCorner = img[1 * 16 + 1]
         assertTrue(corner != nearCorner)
     }
+
+    // #2515: Bar's invert draws the other beat, so two Bars started together move against each other.
+    @Test
+    fun anInvertedBarRunsAgainstTheOther() {
+        fun beat(phase: Float, count: Int) = AudioFrame(FloatArray(32), FloatArray(32), 0f, FloatArray(4), FloatArray(4),
+            false, false, 0f, phase, phase, count, false, 120f, 0f, false)
+        val plain = Effects.info("bar").create(); val inverted = Effects.info("bar").create()
+        val a = ctx("bar"); val b = ctx("bar", mapOf("invert" to true))
+        val outA = IntArray(60); val outB = IntArray(60)
+        for (f in 0 until 50) {
+            val phase = (f % 25) / 25f; val count = f / 25
+            a.audio = beat(phase, count); b.audio = a.audio
+            plain.render(a, outA); inverted.render(b, outB)
+        }
+        val litA = outA.indices.filter { outA[it] != 0 }; val litB = outB.indices.filter { outB[it] != 0 }
+        assertTrue("both lit: $litA / $litB", litA.isNotEmpty() && litB.isNotEmpty())
+        assertTrue("against each other: $litA / $litB", litA.toSet() != litB.toSet())
+    }
 }

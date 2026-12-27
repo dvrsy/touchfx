@@ -20,7 +20,7 @@ source; 10 effects come from WLED; the rest are TouchFx's own. The
 | Matrix (2D) | Plasma2d, PlasmaWled2d, Concentric, Texter, Equalizer2d, Radial, Matrix test; from WLED: Blobs, Octopus, Soap, Tartan |
 
 - **Settings as in LedFx:** each ported effect has LedFx's options, defaults and ranges, plus blur,
-  mirror, reverse and gradient roll. Each light remembers its settings per effect.
+  mirror, reverse and gradient roll (faster with the bass if you like). Each light remembers its settings per effect.
 - **Presets:** 110 from LedFx built in; save your own.
 - **Colours:** LedFx's 13 gradients, 8 extra palettes, a colour picker. Effects that use their own
   colour (Scan, Filter, Texter, …) switch to the gradient when you pick a palette.

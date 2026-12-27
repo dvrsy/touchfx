@@ -17,6 +17,8 @@ import app.touchfx.effects.EffectCategory.TOUCH
  */
 object Effects {
     private val roll = FloatParam("gradient_roll", "Gradient roll", 0f, 10f, 0f)
+    /** LedFx #2511: the gradient rolls up to 1 + this times as fast while the bass is loud. */
+    private val rollBass = FloatParam("gradient_roll_bass", "Faster roll with bass", 0f, 10f, 0f)
     private val modulation = listOf(
         BoolParam("modulate", "Modulate", false),
         ChoiceParam("modulation_effect", "Modulation", listOf("sine", "breath"), "sine"),
@@ -45,7 +47,7 @@ object Effects {
             IntParam("rgb_mix", "Colour mix", 0, 5, 0),
         ) + commonParams(), usesGradient = false) { Spectrum() },
         EffectInfo("wavelength", "Wavelength", CLASSIC, "Gradient lit up by the frequencies under each LED",
-            listOf(roll) + commonParams(blur = 3f)) { Wavelength() },
+            listOf(roll, rollBass) + commonParams(blur = 3f)) { Wavelength() },
         EffectInfo("scroll", "Scroll", CLASSIC, "Lows, mids and highs scroll down the strip", listOf(
             IntParam("speed", "Speed", 1, 10, 3),
             FloatParam("decay", "Decay", 0.8f, 1f, 0.97f),
@@ -66,20 +68,20 @@ object Effects {
             ColorParam("sparks_color", "Sparks colour", 0xFFFFFF),
             FloatParam("bass_decay_rate", "Bass decay", 0f, 1f, 0.05f),
             FloatParam("sparks_decay_rate", "Sparks decay", 0f, 1f, 0.15f),
-            roll,
+            roll, rollBass,
         ) + commonParams(mirror = true)) { Power() },
         EffectInfo("magnitude", "Magnitude", CLASSIC, "Whole gradient brightens with one frequency range",
-            listOf(range(), roll) + commonParams()) { Magnitude() },
+            listOf(range(), roll, rollBass) + commonParams()) { Magnitude() },
         EffectInfo("pitchSpectrum", "Pitch Spectrum", CLASSIC, "Colour follows the musical note being played", listOf(
             FloatParam("fade_rate", "Fade rate", 0f, 1f, 0.15f),
             FloatParam("responsiveness", "Responsiveness", 0f, 1f, 0.15f),
-            roll,
+            roll, rollBass,
         ) + commonParams(blur = 1f, mirror = true)) { PitchSpectrum() },
         EffectInfo("blade_power_plus", "Blade Power+", CLASSIC, "Rainbow bar that shoots up with the music", listOf(
             FloatParam("decay", "Decay", 0f, 1f, 0.7f),
             FloatParam("multiplier", "Multiplier", 0f, 1f, 0.5f),
             ColorParam("background_color", "Background", 0x000000),
-            range(), roll,
+            range(), roll, rollBass,
         ) + commonParams(blur = 2f)) { BladePowerPlus() },
         EffectInfo("rain", "Rain", CLASSIC, "Drops fall where lows, mids and highs hit", listOf(
             ColorParam("lows_color", "Lows colour", 0xFFFFFF),
@@ -158,20 +160,21 @@ object Effects {
             ChoiceParam("beat_skip", "Skip beats", listOf("none", "odds", "even"), "none"),
             FloatParam("beat_offset", "Beat offset", 0f, 1f, 0f),
             ChoiceParam("skip_every", "Skip every", listOf("1", "2"), "1"),
-            roll,
+            BoolParam("invert", "Swap the two halves", false),
+            roll, rollBass,
         ) + commonParams()) { Bar() },
         EffectInfo("multiBar", "Multicolor Bar", BPM, "Colours wipe across the strip each beat", listOf(
             ChoiceParam("mode", "Mode", listOf("cascade", "wipe"), "wipe"),
             ChoiceParam("ease_method", "Easing", easing, "linear"),
             FloatParam("color_step", "Colour step", 0.0625f, 0.5f, 0.125f),
-            roll,
+            roll, rollBass,
         ) + commonParams()) { MultiBar() },
         EffectInfo("strobe", "BPM Strobe", BPM, "Strobe locked to the tempo", listOf(
             ChoiceParam("strobe_frequency", "Frequency", STROBE_FREQUENCIES, STROBE_FREQUENCIES[1]),
             FloatParam("strobe_decay", "Strobe decay", 1f, 10f, 1.5f),
             FloatParam("beat_decay", "Beat decay", 0f, 10f, 2f),
             ChoiceParam("strobe_pattern", "Pattern", listOf("****", "*.*.", ".*.*", "*...", "...*"), "****"),
-            roll,
+            roll, rollBass,
         ) + commonParams()) { BpmStrobe() },
         EffectInfo("segment_chase", "Segment Chase", BPM,
             "Lights a group's devices (or parts of a strip) one after another, in time with the beat", listOf(
@@ -185,7 +188,7 @@ object Effects {
             BoolParam("one_color", "One colour instead of the gradient", false),
             ColorParam("color", "Colour", 0xFF0050),
             IntParam("parts", "Parts on a single strip", 2, 16, 4),
-            roll,
+            roll, rollBass,
         )) { SegmentChase() },
         EffectInfo("effect_chase", "Effect Chase", BPM,
             "Like Segment Chase, but the parts show other effects instead of a colour", listOf(
@@ -207,40 +210,40 @@ object Effects {
             FloatParam("color_shift", "Colour shift", 0f, 1f, 0.15f),
             IntParam("intensity", "Intensity", 1, 30, 8),
             FloatParam("fade_chance", "Fade chance", 0.05f, 1f, 0.5f),
-            roll,
+            roll, rollBass,
         ) + commonParams()) { Fire() },
         EffectInfo("block_reflections", "Block Reflections", ATMOSPHERIC, "Shifting reflected blocks of colour", listOf(
             FloatParam("speed", "Speed", 0.00001f, 1f, 0.5f),
-            FloatParam("reactivity", "Reactivity", 0.00001f, 1f, 0.5f), roll,
+            FloatParam("reactivity", "Reactivity", 0.00001f, 1f, 0.5f), roll, rollBass,
         ) + commonParams()) { BlockReflections() },
         EffectInfo("crawler", "Crawler", ATMOSPHERIC, "Crawling, swaying waves", listOf(
             FloatParam("speed", "Speed", 0.00001f, 1f, 0.5f),
             FloatParam("reactivity", "Reactivity", 0.00001f, 1f, 0.25f),
             FloatParam("sway", "Sway", 0.00001f, 50f, 20f),
             FloatParam("chop", "Chop", 0.00001f, 100f, 30f),
-            FloatParam("stretch", "Stretch", 0.00001f, 10f, 2.5f), roll,
+            FloatParam("stretch", "Stretch", 0.00001f, 10f, 2.5f), roll, rollBass,
         ) + commonParams()) { Crawler() },
         EffectInfo("energy2", "Energy 2", ATMOSPHERIC, "Pulsing waves pushed by the bass", listOf(
             FloatParam("speed", "Speed", 0.00001f, 1f, 0.1f),
-            FloatParam("reactivity", "Reactivity", 0.00001f, 1f, 0.2f), roll,
+            FloatParam("reactivity", "Reactivity", 0.00001f, 1f, 0.2f), roll, rollBass,
         ) + commonParams()) { Energy2() },
         EffectInfo("glitch", "Glitch", ATMOSPHERIC, "Jittery digital patterns", listOf(
             FloatParam("speed", "Speed", 0.00001f, 10f, 0.5f),
             FloatParam("reactivity", "Reactivity", 0.00001f, 1f, 0.2f),
-            FloatParam("saturation_threshold", "Saturation", 0f, 1f, 1f), roll,
+            FloatParam("saturation_threshold", "Saturation", 0f, 1f, 1f), roll, rollBass,
         ) + commonParams()) { Glitch() },
         EffectInfo("lava_lamp", "Lava lamp", ATMOSPHERIC, "Slow blobs of colour", listOf(
             FloatParam("speed", "Speed", 0.1f, 15f, 7f),
             FloatParam("contrast", "Contrast", 0f, 1f, 0.6f),
-            FloatParam("reactivity", "Reactivity", 0.00001f, 0.9f, 0.3f), roll,
+            FloatParam("reactivity", "Reactivity", 0.00001f, 0.9f, 0.3f), roll, rollBass,
         ) + commonParams()) { LavaLamp() },
         EffectInfo("marching", "Marching", ATMOSPHERIC, "Bands of colour marching along", listOf(
             FloatParam("speed", "Speed", 0.00001f, 1f, 0.1f),
-            FloatParam("reactivity", "Reactivity", 0.00001f, 1f, 0.2f), roll,
+            FloatParam("reactivity", "Reactivity", 0.00001f, 1f, 0.2f), roll, rollBass,
         ) + commonParams()) { Marching() },
         EffectInfo("melt", "Melt", ATMOSPHERIC, "Melting, flowing colour", listOf(
             FloatParam("speed", "Speed", 0.001f, 1f, 0.5f),
-            FloatParam("reactivity", "Reactivity", 0.0001f, 1f, 0.5f), roll,
+            FloatParam("reactivity", "Reactivity", 0.0001f, 1f, 0.5f), roll, rollBass,
         ) + commonParams()) { Melt() },
         EffectInfo("melt_and_sparkle", "Melt and Sparkle", ATMOSPHERIC, "Melt with strobe sparkles on hits", listOf(
             FloatParam("speed", "Speed", 0.001f, 1f, 0.5f),
@@ -251,7 +254,7 @@ object Effects {
             FloatParam("strobe_rate", "Strobe rate", 0f, 1f, 0.75f),
             FloatParam("strobe_width", "Strobe width", 0f, 1f, 0.3f),
             FloatParam("strobe_decay_rate", "Strobe decay", 0f, 1f, 0.25f),
-            FloatParam("strobe_blur", "Strobe blur", 0f, 10f, 3.5f), roll,
+            FloatParam("strobe_blur", "Strobe blur", 0f, 10f, 3.5f), roll, rollBass,
         ) + commonParams()) { MeltAndSparkle() },
         EffectInfo("water", "Water", ATMOSPHERIC, "Ripples on water, dropped in by the music", listOf(
             FloatParam("speed", "Speed", 1f, 3f, 1f),
@@ -259,7 +262,7 @@ object Effects {
             FloatParam("bass_size", "Bass drop size", 0f, 15f, 8f),
             FloatParam("mids_size", "Mids drop size", 0f, 15f, 6f),
             FloatParam("high_size", "Highs drop size", 0f, 15f, 3f),
-            FloatParam("viscosity", "Viscosity", 2f, 12f, 6f), roll,
+            FloatParam("viscosity", "Viscosity", 2f, 12f, 6f), roll, rollBass,
         ) + commonParams()) { Water() },
 
         // ---------------------------------------------------------------- Simple
@@ -292,19 +295,19 @@ object Effects {
         // ---------------------------------------------------------------- Bands
         EffectInfo("bands", "Bands", BANDS, "Strip split into bands that fill with their frequencies", listOf(
             IntParam("band_count", "Bands", 1, 16, 6),
-            ChoiceParam("align", "Align", listOf("left", "right", "invert", "center"), "left"), roll,
+            ChoiceParam("align", "Align", listOf("left", "right", "invert", "center"), "left"), roll, rollBass,
         ) + commonParams()) { Bands() },
         EffectInfo("bands_matrix", "Bands Matrix", BANDS, "Bands with a gradient inside each, alternating direction", listOf(
             IntParam("band_count", "Bands", 1, 16, 6),
             BoolParam("flip_gradient", "Flip gradient", false),
-            BoolParam("flip_horizontal", "Flip band order", false), roll,
+            BoolParam("flip_horizontal", "Flip band order", false), roll, rollBass,
         ) + commonParams()) { BandsMatrix() },
         EffectInfo("blocks", "Blocks", BANDS, "Coloured blocks that pulse with their part of the spectrum", listOf(
-            IntParam("block_count", "Blocks", 1, 10, 4), roll,
+            IntParam("block_count", "Blocks", 1, 10, 4), roll, rollBass,
         ) + commonParams()) { Blocks() },
         EffectInfo("equalizer", "Equalizer", BANDS, "Graphic equalizer across the gradient", listOf(
             ChoiceParam("align", "Align", listOf("left", "right", "invert", "center"), "left"),
-            IntParam("gradient_repeat", "Sections", 1, 16, 6), roll,
+            IntParam("gradient_repeat", "Sections", 1, 16, 6), roll, rollBass,
         ) + commonParams()) { Equalizer() },
 
         // ---------------------------------------------------------------- No audio
@@ -331,9 +334,9 @@ object Effects {
 
         // ---------------------------------------------------------------- Extras (not in LedFx)
         EffectInfo("touch_plasma", "Touch Plasma 1d", TOUCH, "A flowing plasma you move live along the strip",
-            touchPlasmaParams() + roll + commonParams(), audioReactive = false,
+            touchPlasmaParams() + roll + rollBass + commonParams(), audioReactive = false,
             touchHint = PLASMA_HINT + " On a strip only how far along you touch counts.") { TouchPlasma() },
-        EffectInfo("touch_paint", "Paint 1d", TOUCH, "Paint the strip with your finger", paintParams() + roll + commonParams(),
+        EffectInfo("touch_paint", "Paint 1d", TOUCH, "Paint the strip with your finger", paintParams() + roll + rollBass + commonParams(),
             audioReactive = false, touchHint = PAINT_HINT + " On a strip only how far along you touch counts.") { Paint() },
         EffectInfo("touch_flick", "Flick 1d", TOUCH, "Swipe to shoot comets along the strip", listOf(
             FloatParam("speed", "Throw (how fast a swipe sends a comet)", 0f, 1f, 0.4f),
@@ -343,12 +346,12 @@ object Effects {
             ChoiceParam("ends", "At the ends", Flick.ENDS, "Bounce"),
             BoolParam("music_comets", "Comets on kicks", true),
             PathParam("path", "Recorded loop"),
-            roll,
+            roll, rollBass,
         ) + commonParams(), touchHint = "Swipe along the strip: a comet shoots off the way you swiped, as fast as your " +
             "finger. A tap without moving makes a flash. Several fingers at once work.") { Flick() },
         EffectInfo("ripples", "Ripples", EXTRA, "Beats send out expanding ripples", listOf(
             FloatParam("speed", "Speed", 0f, 1f, 0.5f),
-            FloatParam("glow", "Background glow", 0f, 1f, 0.5f), roll,
+            FloatParam("glow", "Background glow", 0f, 1f, 0.5f), roll, rollBass,
         ) + commonParams()) { Ripples() },
         EffectInfo("blend", "Blend", EXTRA, "Puts one effect over another (e.g. text over a plasma)", listOf(
             EffectListParam("background", "Background effect", "rainbow", maxCount = 1),
@@ -361,7 +364,7 @@ object Effects {
         ), composite = true) { Blend() },
         EffectInfo("sparkle", "Sparkle", EXTRA, "Twinkles driven by the highs", listOf(
             FloatParam("density", "Density", 0f, 1f, 0.5f),
-            FloatParam("decay", "Decay speed", 0f, 1f, 0.5f), roll,
+            FloatParam("decay", "Decay speed", 0f, 1f, 0.5f), roll, rollBass,
         ) + commonParams()) { Sparkle() },
 
         // ---------------------------------------------------------------- From WLED (Wled.kt)
@@ -393,8 +396,8 @@ object Effects {
             audioReactive = false) { WledMatrix(WledTartan()) },
 
         EffectInfo("touch_plasma2d", "Touch Plasma 2d", TOUCH, "A flowing plasma you move live with your fingers",
-            touchPlasmaParams() + roll + twodParams(), audioReactive = false, touchHint = PLASMA_HINT, is2d = true) { TouchPlasma2d() },
-        EffectInfo("touch_paint2d", "Paint 2d", TOUCH, "Paint on the matrix with your fingers", paintParams() + roll + twodParams(),
+            touchPlasmaParams() + roll + rollBass + twodParams(), audioReactive = false, touchHint = PLASMA_HINT, is2d = true) { TouchPlasma2d() },
+        EffectInfo("touch_paint2d", "Paint 2d", TOUCH, "Paint on the matrix with your fingers", paintParams() + roll + rollBass + twodParams(),
             audioReactive = false, touchHint = PAINT_HINT, is2d = true) { Paint2d() },
         EffectInfo("touch_ink2d", "Ink 2d", TOUCH, "Coloured ink swirling in liquid; your fingers stir it", listOf(
             FloatParam("push", "Push (how hard your finger moves the ink)", 0f, 1f, 0.5f),
@@ -413,7 +416,7 @@ object Effects {
             FloatParam("glow", "Background glow", 0f, 1f, 0.3f),
             FloatParam("music", "Music (the bass heats the lamp)", 0f, 1f, 0f),
             PathParam("path", "Recorded loop"),
-            roll,
+            roll, rollBass,
         ) + twodParams(), audioReactive = false, touchHint = "Touch the wax to heat it: blobs under your finger swell " +
             "and rise from there, then cool and sink again.", is2d = true) { LavaLamp2d() },
         EffectInfo("touch_spotlight2d", "Touch Spotlight 2d", TOUCH, "Circles of light under your fingers show another effect", listOf(
@@ -442,7 +445,7 @@ object Effects {
             FloatParam("stretch_height", "Stretch vertically", 0.1f, 5f, 1f),
             FloatParam("center_smoothing", "Soften the centre", 0f, 5f, 0.5f),
             FloatParam("idle_speed", "Idle speed", 0f, 1f, 1f),
-            roll,
+            roll, rollBass,
         ) + twodParams()) { Concentric2d() },
         EffectInfo("plasmawled", "PlasmaWled2d", MATRIX, "WLED's classic plasma, sized and sped by the music", listOf(
             range(),
@@ -462,7 +465,7 @@ object Effects {
             BoolParam("alpha", "Pulse brightness with the bass", false),
             FloatParam("multiplier", "Bass strength", 0f, 10f, 1f),
             FloatParam("impulse_decay", "Bass decay", 0.01f, 0.3f, 0.1f),
-            roll,
+            roll, rollBass,
         ) + twodParams()) { Texter2d() },
         EffectInfo("equalizer2d", "Equalizer2d", MATRIX, "Frequency bars across the matrix, or a ring of bands", listOf(
             IntParam("bands", "Bands", 1, 64, 16),
@@ -479,7 +482,7 @@ object Effects {
             FloatParam("spin_multiplier", "Spin: strength", 0f, 5f, 1f),
             FloatParam("spin_decay", "Spin: decay", 0.01f, 0.3f, 0.1f),
             BoolParam("filtered", "Smoothed levels", true),
-            roll,
+            roll, rollBass,
         ) + twodParams()) { Equalizer2d() },
         EffectInfo("radial", "Radial", MATRIX, "Wraps a strip effect around a centre: circles, polygons, stars", listOf(
             EffectListParam("source", "Source (a strip effect)", "gradient", maxCount = 1),
