@@ -47,6 +47,10 @@
   the flashes per second. So a steady strobe in the palette's colours no longer needs Random
   Flash, which keeps its own Fixed rate as before. LedFx's presets with kick, snare or hi-hat
   triggers use the nearest TouchFx hears.
+- **Texter animations:** besides scrolling (now also left to right) the text can be a
+  **Carousel** (the words on a turning ring, the front one largest), **Pulse** (one word at a time,
+  growing with the bass) or **Fade** (one word at a time, fading into the next), as in LedFx.
+  **Turn of each word** sets how long each word has.
 - **Effect preview online:** a web page plays all 70 effects on a simulated strip or matrix, made
   from the app's own effect code: <https://dvrsy.github.io/touchfx/effects/>. The documentation
   is now a website too, at <https://dvrsy.github.io/touchfx/>.

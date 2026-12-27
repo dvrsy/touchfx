@@ -47,7 +47,9 @@ source; 10 effects come from WLED; the rest are TouchFx's own. The
 - **Blend:** one effect over another (e.g. text over a plasma), like LedFx's Blender: Over (mask),
   Mix, Add, Screen, Multiply, Lighten, Darken, with an amount.
 - **Radial:** wraps a strip effect around a centre (circles, polygons, stars, twist, spin).
-- **Texter:** scrolling text in a built-in pixel font (with German umlauts and €).
+- **Texter:** text in a built-in pixel font (with German umlauts and €) that scrolls either way,
+  turns as a carousel of words, or shows one word at a time that pulses with the bass or fades
+  into the next.
 
 ## Lights, groups and matrices
 
