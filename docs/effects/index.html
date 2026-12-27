@@ -88,7 +88,7 @@ footer{color:var(--dim);font-size:14px;border-top:1px solid var(--line);margin-t
 </nav>
 <main class="band" style="padding-top:0">
   <div class="wrap">
-    <p id="loading">Loading effects…</p>
+    <p id="loading">Loading the effect…</p>
     <div id="list"></div>
     <p id="empty" hidden>No effect matches that search.</p>
   </div>
@@ -107,6 +107,26 @@ footer{color:var(--dim);font-size:14px;border-top:1px solid var(--line);margin-t
     const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
     const s = new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'));
     return new Uint8Array(await new Response(s).arrayBuffer());
+  }
+
+  // Each effect's frames are in fx/<file>.js, loaded only when its card comes into view or it
+  // is picked; a script tag rather than fetch, so the page also works opened from the disk.
+  // Inside: a palette (count less one, then RGB) and one palette index per pixel.
+  const waiting = new Map();
+  window.TOUCHFX_FX = (id, b64) => waiting.get(id)?.(b64);
+  function load(e) {
+    if (e.loading) return e.loading;
+    return e.loading = new Promise((ok, fail) => {
+      waiting.set(e.id, ok);
+      const tag = document.createElement('script');
+      tag.src = `fx/${e.file}.js`; tag.onerror = fail;
+      document.head.appendChild(tag);
+    }).then(async b64 => {
+      waiting.delete(e.id);
+      const d = await inflate(b64), n = d[0] + 1, base = 1 + n * 3, px = new Uint8Array((d.length - base) * 3);
+      for (let i = base, o = 0; i < d.length; i++, o += 3) { const p = 1 + d[i] * 3; px[o] = d[p]; px[o+1] = d[p+1]; px[o+2] = d[p+2] }
+      e.px = px; draw();
+    });
   }
 
   // One effect on a canvas: the frame is put into a tiny image, scaled up smoothly for the glow,
@@ -145,7 +165,10 @@ footer{color:var(--dim);font-size:14px;border-top:1px solid var(--line);margin-t
       this.top = top; this.p = p;
     }
     draw(f) {
-      const fx = this.fx; if (!fx || !fx.px) return;
+      const fx = this.fx; if (!fx) return;
+      if (!fx.px) {  // not loaded yet: unlit LEDs
+        const g = this.g; g.fillStyle = '#000'; g.fillRect(0, 0, this.c.width, this.c.height); g.drawImage(this.off, 0, 0); return;
+      }
       const n = this.w * this.h, src = fx.px, d = this.img.data, o = f * n * 3;
       for (let i = 0; i < n; i++) { d[i*4] = src[o+i*3]; d[i*4+1] = src[o+i*3+1]; d[i*4+2] = src[o+i*3+2]; d[i*4+3] = 255 }
       this.tg.putImageData(this.img, 0, 0);
@@ -187,7 +210,10 @@ footer{color:var(--dim);font-size:14px;border-top:1px solid var(--line);margin-t
   const stage = new View($('stage'), true);
   const views = new Map();
   const visible = new Set();
-  const io = new IntersectionObserver(es => es.forEach(x => x.isIntersecting ? visible.add(x.target) : visible.delete(x.target)), {rootMargin: '200px'});
+  const io = new IntersectionObserver(es => es.forEach(x => {
+    if (!x.isIntersecting) { visible.delete(x.target); return }
+    visible.add(x.target); load(byId[x.target.dataset.id]).catch(() => {});
+  }), {rootMargin: '200px'});
   for (const card of document.querySelectorAll('.card')) {
     const v = new View(card.querySelector('canvas')); v.set(byId[card.dataset.id]); views.set(card, v); io.observe(card);
   }
@@ -197,6 +223,7 @@ footer{color:var(--dim);font-size:14px;border-top:1px solid var(--line);margin-t
   function show(id) {
     const e = byId[id] || byId.plasma2d || D.effects[0];
     stage.set(e);
+    load(e).then(() => { $('loading').hidden = true }, () => { $('loading').textContent = 'Could not load this effect.' });
     $('now').innerHTML = `<h2>${esc(e.name)}</h2><p>${esc(e.description)}</p>` +
       (e.touchHint ? `<p class="hint">${esc(e.touchHint)}</p>` : '') +
       `<div class="tags">${['matrix', 'touch'].includes(e.category) ? '' : `<span class="tag">${esc(titleOf[e.category])}</span>`}${tags(e)}</div>`;
@@ -257,10 +284,6 @@ footer{color:var(--dim);font-size:14px;border-top:1px solid var(--line);margin-t
   show(fromHash());
   (async () => {
     levels = await inflate(D.levels);
-    // Unpack the stage first, then the rest, so the page comes to life quickly.
-    const order = [stage.fx, ...D.effects.filter(e => e !== stage.fx)];
-    for (const e of order) e.px = await inflate(e.pixels);
-    $('loading').hidden = true;
     draw(); requestAnimationFrame(tick);
   })();
 }

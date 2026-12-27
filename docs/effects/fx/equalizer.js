@@ -1,0 +1,1 @@
+TOUCHFX_FX("equalizer", "eNrt1jEOgCAQRcGP0noBD+y1l4beBKzMvIqGbDPZbE9ST+pOXals1c9jvtrC34250Z/jSu81rmRfyb7iSks2uBJX4oordztXcreLK6644kpcyd3OlX3FlbjS1w03WAYA");

@@ -62,10 +62,14 @@ template code and the site fails to build.
   <https://dvrsy.github.io/touchfx/effects/>): plays every effect on a simulated strip or matrix
   with its default settings, the Rainbow palette and a made-up 120 BPM track. The frames come from
   the effect code itself. After adding or changing effects, write them again and commit
-  `docs/effects/effects.js` (about 3 MB, so only when effects change, for example before a release):
+  `docs/effects/effects.js` (the list of effects) and `docs/effects/fx/` (one file of frames per
+  effect, about 2.3 MB in all, so only when effects change, for example before a release):
   `TOUCHFX_PREVIEW=1 ./gradlew testDebugUnitTest --tests app.touchfx.EffectPreviewExport --rerun`.
-  The page opens straight from the disk too. The exporter applies blur, mirror, reverse direction
-  and gradient roll like the engine; it doesn't show the XY pad, brightness or segment layouts.
+  The page loads an effect's file only when its card comes into view. Each file holds the frames
+  as a palette of at most 256 colours and one byte per pixel (exact for effects with 256 colours
+  or fewer, otherwise a close match). The page opens straight from the disk too. The exporter
+  applies blur, mirror, reverse direction and gradient roll like the engine; it doesn't show the XY
+  pad, brightness or segment layouts.
 - **LedFx presets:** `python3 -I tools/convert_ledfx_presets.py <LedFx>/ledfx/presets.py app/src/main/java/app/touchfx/effects/LedFxPresets.kt`
   (keeps presets of effects listed in the script's `APP_EFFECTS`).
 - **LedFx:** `git clone --depth 1 https://github.com/LedFx/LedFx` (ported from `28ad9d5`, brought up to `66d701b`, LedFx 2.2).

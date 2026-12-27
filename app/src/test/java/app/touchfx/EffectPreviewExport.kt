@@ -42,7 +42,7 @@ class EffectPreviewExport {
     private val rows = 16
     private val warmUpFrames = 4 * 60   // lets the tempo tracker lock on and effects settle
     private val recordFrames = 8 * 60   // 4 bars at 120 BPM
-    private val keepEvery = 2           // 30 frames a second in the page
+    private val keepEvery = 3           // 20 frames a second in the page
 
     @Test
     fun export() {
@@ -51,8 +51,19 @@ class EffectPreviewExport {
 
         val audio = music()
         val touches = List(audio.size) { fingerAt(it) }
+        // Each effect's frames go into a file of their own, which the page loads only when needed.
+        val fxDir = File(dir, "fx")
+        fxDir.mkdirs()
+        fxDir.listFiles()?.filter { it.name.endsWith(".js") }?.forEach { it.delete() }
         val effects = JSONArray()
-        for (info in Effects.all) effects.put(renderEffect(info, audio, touches))
+        var total = 0L
+        for (info in Effects.all) {
+            val (meta, packed) = renderEffect(info, audio, touches)
+            effects.put(meta)
+            val file = File(fxDir, "${meta.getString("file")}.js")
+            file.writeText("TOUCHFX_FX(${JSONObject.quote(info.id)}, \"$packed\");\n")
+            total += file.length()
+        }
 
         val kept = (warmUpFrames until audio.size step keepEvery)
         val levels = ByteArray(kept.count() * 4)
@@ -75,10 +86,10 @@ class EffectPreviewExport {
             .put("fingers", fingers)
             .put("effects", effects)
         File(dir, "effects.js").writeText("window.TOUCHFX_EFFECTS = $data;\n")
-        println("Effect preview written to ${dir.canonicalPath} (${Effects.all.size} effects)")
+        println("Effect preview written to ${dir.canonicalPath} (${Effects.all.size} effects, ${total / 1000} KB of frames)")
     }
 
-    private fun renderEffect(info: EffectInfo, audio: List<AudioFrame>, touches: List<List<Touch>>): JSONObject {
+    private fun renderEffect(info: EffectInfo, audio: List<AudioFrame>, touches: List<List<Touch>>): Pair<JSONObject, String> {
         FxRandom.source = Random(7)
         val n = if (info.is2d) cols * rows else strip
         val p = ParamValues(info.params)
@@ -95,7 +106,7 @@ class EffectPreviewExport {
         val beats = BeatClock()
         val work = IntArray(renderN)
         val r = FloatArray(renderN); val g = FloatArray(renderN); val b = FloatArray(renderN); val tmp = FloatArray(renderN)
-        val bytes = ByteArray((recordFrames / keepEvery) * n * 3)
+        val colours = IntArray((recordFrames / keepEvery) * n)
         var w = 0
         var offset = 0f
         for (k in audio.indices) {
@@ -117,15 +128,91 @@ class EffectPreviewExport {
                 // As in LightEngine: mirror spreads the first pixel from the middle, flip reverses.
                 val j = if (flip) n - 1 - i else i
                 val c = work[if (mirror) (abs(2 * j - (n - 1)) / 2).coerceAtMost(renderN - 1) else j]
-                bytes[w++] = Rgb.r(c).toByte(); bytes[w++] = Rgb.g(c).toByte(); bytes[w++] = Rgb.b(c).toByte()
+                colours[w++] = c and 0xFFFFFF
             }
         }
-        return JSONObject()
+        val meta = JSONObject()
             .put("id", info.id).put("name", info.name).put("category", info.category.name.lowercase())
             .put("description", info.description).put("is2d", info.is2d).put("touch", info.touch)
             .put("audio", info.audioReactive).put("composite", info.composite)
             .put("touchHint", info.touchHint ?: JSONObject.NULL)
-            .put("pixels", pack(bytes))
+            .put("file", info.id.replace(Regex("[^A-Za-z0-9_-]"), "_"))
+        return meta to pack(indexed(colours))
+    }
+
+    /**
+     * The frames as one palette of at most 256 colours plus one byte per pixel: the number of
+     * colours less one, the colours (3 bytes each), then the pixels. Exact when the effect uses
+     * 256 colours or fewer, else the palette comes from median cut refined by two k-means passes.
+     */
+    private fun indexed(px: IntArray): ByteArray {
+        val counts = HashMap<Int, Int>()
+        for (c in px) counts.merge(c, 1, Int::plus)
+        val unique = counts.keys.toIntArray()
+        val palette = if (unique.size <= 256) unique else quantise(unique, IntArray(unique.size) { counts[unique[it]]!! })
+        val index = HashMap<Int, Int>(unique.size * 2)
+        for (c in unique) index[c] = nearest(palette, c)
+        val out = ByteArray(1 + palette.size * 3 + px.size)
+        out[0] = (palette.size - 1).toByte()
+        palette.forEachIndexed { i, c ->
+            out[1 + i * 3] = Rgb.r(c).toByte(); out[2 + i * 3] = Rgb.g(c).toByte(); out[3 + i * 3] = Rgb.b(c).toByte()
+        }
+        val base = 1 + palette.size * 3
+        for (i in px.indices) out[base + i] = index[px[i]]!!.toByte()
+        return out
+    }
+
+    private fun quantise(colours: IntArray, weights: IntArray): IntArray {
+        // Median cut: split the box with the widest weighted spread at its weighted median.
+        val boxes = mutableListOf(colours.indices.toList())
+        fun ch(c: Int, k: Int) = (c shr (16 - 8 * k)) and 0xFF
+        fun spread(box: List<Int>): Pair<Int, Long> {
+            var best = 0; var bestRange = -1
+            for (k in 0..2) {
+                var lo = 255; var hi = 0
+                for (i in box) { val v = ch(colours[i], k); if (v < lo) lo = v; if (v > hi) hi = v }
+                if (hi - lo > bestRange) { bestRange = hi - lo; best = k }
+            }
+            return best to bestRange.toLong() * box.sumOf { weights[it].toLong() }.let { Math.sqrt(it.toDouble()).toLong() + 1 }
+        }
+        while (boxes.size < 256) {
+            val scored = boxes.map { if (it.size < 2) -1 to -1L else spread(it) }
+            val pick = scored.indices.maxBy { scored[it].second }
+            if (scored[pick].second <= 0) break
+            val k = scored[pick].first
+            val sorted = boxes[pick].sortedBy { ch(colours[it], k) }
+            val half = sorted.sumOf { weights[it].toLong() } / 2
+            var acc = 0L; var cut = 1
+            for ((j, i) in sorted.withIndex()) { acc += weights[i]; if (acc >= half) { cut = (j + 1).coerceIn(1, sorted.size - 1); break } }
+            boxes[pick] = sorted.subList(0, cut)
+            boxes.add(sorted.subList(cut, sorted.size))
+        }
+        var palette = IntArray(boxes.size) { b -> mean(boxes[b], colours, weights) }
+        // Two k-means passes: every colour to its nearest palette entry, then the entries to their means.
+        repeat(2) {
+            val groups = Array(palette.size) { mutableListOf<Int>() }
+            for (i in colours.indices) groups[nearest(palette, colours[i])].add(i)
+            palette = IntArray(palette.size) { b -> if (groups[b].isEmpty()) palette[b] else mean(groups[b], colours, weights) }
+        }
+        return palette.distinct().toIntArray()
+    }
+
+    private fun mean(members: List<Int>, colours: IntArray, weights: IntArray): Int {
+        var r = 0L; var g = 0L; var b = 0L; var n = 0L
+        for (i in members) { val w = weights[i].toLong(); r += Rgb.r(colours[i]) * w; g += Rgb.g(colours[i]) * w; b += Rgb.b(colours[i]) * w; n += w }
+        return Rgb.of(((r + n / 2) / n).toInt(), ((g + n / 2) / n).toInt(), ((b + n / 2) / n).toInt())
+    }
+
+    private fun nearest(palette: IntArray, c: Int): Int {
+        val r = Rgb.r(c); val g = Rgb.g(c); val b = Rgb.b(c)
+        var best = 0; var bestD = Int.MAX_VALUE
+        for (i in palette.indices) {
+            val p = palette[i]
+            val dr = Rgb.r(p) - r; val dg = Rgb.g(p) - g; val db = Rgb.b(p) - b
+            val d = 3 * dr * dr + 4 * dg * dg + 2 * db * db
+            if (d < bestD) { bestD = d; best = i; if (d == 0) break }
+        }
+        return best
     }
 
     /** A made-up track: kick on every beat, bass line, snare on 2 and 4, hi-hats, a simple tune. */
