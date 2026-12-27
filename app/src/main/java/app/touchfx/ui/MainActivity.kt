@@ -1,5 +1,6 @@
 package app.touchfx.ui
 
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -109,6 +110,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onRequestPhoneAudio: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    // Held here, above the screens a tab opens, so coming back finds each list where it was.
+    val lightsList = rememberLazyGridState()
+    val scenesList = rememberLazyGridState()
     var openDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     var openWledId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAdd by rememberSaveable { mutableStateOf(false) }
@@ -220,12 +224,13 @@ private fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onRequestPhoneAudio
         when (tab) {
             0 -> LightsScreen(
                 padding = padding,
+                listState = lightsList,
                 running = running,
                 onStart = onStart,
                 onOpen = { openDeviceId = it },
                 onOpenWled = { openWledId = it },
             )
-            1 -> ScenesScreen(padding = padding)
+            1 -> ScenesScreen(padding = padding, listState = scenesList)
             3 -> DevicesScreen(padding = padding, onOpenWled = { openWledId = it })
             else -> AudioScreen(padding = padding, onRequestPhoneAudio = onRequestPhoneAudio)
         }

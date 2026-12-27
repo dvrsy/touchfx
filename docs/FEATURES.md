@@ -57,7 +57,8 @@ source; 37 effects come from WLED; the rest are TouchFx's own. The
   the phone. Pixels are sent with DDP; long strips are split across packets.
 - **Only over the local network:** frames go only to devices on a network the phone is directly
   connected to (Wi-Fi, Ethernet, its own hotspot), never over mobile data. Devices that don't
-  answer are marked **Offline** on the Devices and Lights tabs.
+  answer are marked **Offline** on the Devices and Lights tabs; there the Lights tab leaves out their
+  preview, as it does for lights that are switched off.
 - **Lights may come and go:** any light can stop answering at any time without the others
   stuttering. Offline lights get nothing and are checked every 2 seconds; they pick up again by
   themselves within seconds of coming back.

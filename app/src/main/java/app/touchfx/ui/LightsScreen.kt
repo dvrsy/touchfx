@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -81,6 +82,7 @@ import app.touchfx.net.WledDiscovery
 @Composable
 fun LightsScreen(
     padding: PaddingValues,
+    listState: LazyGridState,
     running: Boolean,
     onStart: () -> Unit,
     onOpen: (String) -> Unit,
@@ -99,6 +101,7 @@ fun LightsScreen(
     // One column on a portrait phone; cards side by side when there is room.
     LazyVerticalGrid(
         columns = GridCells.Adaptive(300.dp),
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 16.dp, end = 16.dp,
@@ -177,6 +180,7 @@ fun LightsScreen(
                 virtual = virtual,
                 device = device,
                 pixels = previews[virtual.id],
+                showPreview = DeviceReach.showsPreview(virtual.enabled, virtual.segments.map { it.deviceId }.distinct().map { status[it] }),
                 warning = DeviceReach.lightWarning(
                     virtual.segments.map { it.deviceId }.distinct().mapNotNull { status[it] }
                 ),
@@ -218,6 +222,7 @@ private fun LightCard(
     virtual: VirtualConfig,
     device: DeviceConfig?,
     pixels: IntArray?,
+    showPreview: Boolean,
     warning: String?,
     note: String?,
     onClick: () -> Unit,
@@ -283,16 +288,21 @@ private fun LightCard(
                 }
                 Switch(checked = virtual.enabled, onCheckedChange = onToggle)
             }
-            Spacer(Modifier.height(14.dp))
-            if (virtual.rows > 1) {
-                MatrixPreview(
-                    pixels = if (virtual.enabled) pixels else null,
-                    ledCount = PixelMapper.pixelCount(virtual),
-                    rows = virtual.rows,
-                    maxHeight = 120.dp,
-                )
+            // No preview while it is switched off or none of its devices can be reached.
+            if (showPreview) {
+                Spacer(Modifier.height(14.dp))
+                if (virtual.rows > 1) {
+                    MatrixPreview(
+                        pixels = pixels,
+                        ledCount = PixelMapper.pixelCount(virtual),
+                        rows = virtual.rows,
+                        maxHeight = 120.dp,
+                    )
+                } else {
+                    LedStrip(pixels = pixels, ledCount = PixelMapper.pixelCount(virtual))
+                }
             } else {
-                LedStrip(pixels = if (virtual.enabled) pixels else null, ledCount = PixelMapper.pixelCount(virtual))
+                Spacer(Modifier.height(4.dp))
             }
             var bright by remember(virtual.settings.brightness) { mutableFloatStateOf(virtual.settings.brightness) }
             Row(verticalAlignment = Alignment.CenterVertically) {

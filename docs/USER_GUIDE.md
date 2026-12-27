@@ -172,8 +172,10 @@ A scene saves the look of several lights and brings it back with one tap.
    example two strobe scenes on different lights. Where they share a light, the one pressed last
    shows; let go of it and the other one shows again.
 
-Tap a scene to switch to it. With **⋮** on a scene you can rename it, update it from the current
-lights, change it between tap and hold, or delete it.
+Tap a scene to switch to it. Each scene is one line: a dot with the colours of the lights it turns
+on, its name, a hand for hold-to-play scenes and a tick on the scene that is playing. With **⋮** on
+a scene you can rename it, update it from the current lights, change it between tap and hold, or
+delete it.
 
 **Playlists** play scenes one after another: tap **Playlist** on the Scenes tab, add scenes, set
 the seconds for each and choose **In order** or **Random**. A running playlist shows the current

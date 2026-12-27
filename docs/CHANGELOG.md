@@ -15,7 +15,13 @@
   system's navigation buttons or the camera cutout.
 - **Smaller light cards:** on the Lights tab, a light's effect and colours are now a line under
   its name (with a dot showing the palette) instead of two large buttons that only opened the
-  light. Effects that use their own colours show just the effect.
+  light. Effects that use their own colours show just the effect. Lights that are switched off
+  or offline leave out their preview, so the cards are shorter still.
+- **The Lights and Scenes tabs stay where you were:** coming back from a light's screen (or
+  another tab) no longer jumps to the top.
+- **Compact scene tiles:** each scene is now one line, with a dot in the colours of its lights,
+  its name, a hand for hold-to-play and a tick on the active scene, instead of a stack of colour
+  bars and a "3 lights · 7 off" line. Many more scenes fit on the screen, also in landscape.
 - **Crawler and Lava lamp stay smooth however long they run.** The bass changed their speed in a
   way that made the picture jump further the longer TouchFx had run; after an hour Crawler was
   noise. Crawler's **Chop** now also does what it says: the bright bands move over all the
