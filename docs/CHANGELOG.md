@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Effect preview online:** a web page plays all 70 effects on a simulated strip or matrix, made
+  from the app's own effect code: <https://dvrsy.github.io/touchfx/effects/>. The documentation
+  is now a website too, at <https://dvrsy.github.io/touchfx/>.
+
 ## TouchFx 0.4.0 (2026-12-10)
 
 - **Sound Sync only:** under **⋮ → Sound Sync only…**, pick all or some WLEDs to

@@ -1,6 +1,6 @@
 # Credits and licences
 
-TouchFx is licensed under the **GNU General Public License v3.0** ([LICENSE](../LICENSE)).
+TouchFx is licensed under the **GNU General Public License v3.0** ([LICENSE](https://github.com/dvrsy/touchfx/blob/main/LICENSE)).
 
 ## LedFx Mobile
 

@@ -28,7 +28,8 @@ JDK 17–21 is required (Gradle 8.11 does not run on newer Java). Kotlin package
   palette position, add it to `XyPad.NO_PALETTE_SHIFT`. Take random numbers from `FxRandom.source`.
   The generic tests then render it at every size, apply all presets and check it reacts to the
   palette (`ColoursTest`); `XyPadTest` checks every mapped setting exists, and `PadEffectsTest`
-  checks the pad marks against what the effect really does.
+  checks the pad marks against what the effect really does. Regenerate the effect preview
+  (`docs/effects`, see DEVELOPMENT.md) once effects have changed.
 - **Effects that run other effects** (`composite = true`, `EffectListParam`, `ChildEffects`) can't
   nest; their chosen effects use the light's own saved settings.
 - **Saved data** (SharedPreferences, schema 2) and **backups** (`engine/Backup.kt`, format 1) must

@@ -3,7 +3,8 @@
 ## Effects (70)
 
 All 39 of LedFx's strip effects, its VU Meter and 6 of its matrix effects are ported from LedFx's
-source; 10 effects come from WLED; the rest are TouchFx's own.
+source; 10 effects come from WLED; the rest are TouchFx's own. The
+[effect preview](https://dvrsy.github.io/touchfx/effects/) shows them all playing.
 
 | Category | Effects |
 |---|---|

@@ -47,8 +47,24 @@ code too (e.g. a public repository of this fork). Before a store release: check 
 "TouchFx" is free, and provide a privacy policy (the app records audio, but only analyses it on the
 phone and sends only LED colours to your controllers).
 
+## Documentation website
+
+GitHub Pages serves the `docs` folder from `main` (Settings → Pages → Deploy from a branch →
+`main`, `/docs`) at <https://dvrsy.github.io/touchfx/>. [index.md](index.md) is the start page and
+`_config.yml` sets the title; Markdown links between the documents work on GitHub and on the site.
+Links to files outside `docs` need a full GitHub address, and Markdown must not contain `{{` or
+`{%` (Jekyll would read them as template code).
+
 ## Tools and reference sources
 
+- **Effect preview page** ([docs/effects](effects/), online at
+  <https://dvrsy.github.io/touchfx/effects/>): plays every effect on a simulated strip or matrix
+  with its default settings, the Rainbow palette and a made-up 120 BPM track. The frames come from
+  the effect code itself. After adding or changing effects, write them again and commit
+  `docs/effects/effects.js` (about 3 MB, so only when effects change, for example before a release):
+  `TOUCHFX_PREVIEW=1 ./gradlew testDebugUnitTest --tests app.touchfx.EffectPreviewExport --rerun`.
+  The page opens straight from the disk too. The exporter applies blur, mirror, reverse direction
+  and gradient roll like the engine; it doesn't show the XY pad, brightness or segment layouts.
 - **LedFx presets:** `python3 -I tools/convert_ledfx_presets.py <LedFx>/ledfx/presets.py app/src/main/java/app/touchfx/effects/LedFxPresets.kt`
   (keeps presets of effects listed in the script's `APP_EFFECTS`).
 - **LedFx:** `git clone --depth 1 https://github.com/LedFx/LedFx` (ported from `28ad9d5`).

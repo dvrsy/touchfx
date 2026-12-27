@@ -56,7 +56,7 @@ edit.
 ## Highlights
 
 - **70 effects:** LedFx's strip and matrix effects, 10 from WLED, and TouchFx's own (Segment Chase,
-  Effect Chase, Blend), with **110 LedFx presets**.
+  Effect Chase, Blend), with **110 LedFx presets**. [See them all playing](https://dvrsy.github.io/touchfx/effects/).
 - **Played by touch:** Paint, Ink, Lava Lamp, Touch Spotlight, Touch Plasma and Flick, with loop
   recording.
 - **Groups and matrices:** combine devices or parts of them into one light; side-by-side panels.
