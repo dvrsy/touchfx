@@ -107,7 +107,7 @@ object XyPad {
             listOf("bar", "multiBar", "strobe", "segment_chase", "effect_chase").associateWith { Timing.BEAT } +
             listOf(
                 "energy", "spectrum", "wavelength", "magnitude", "pitchSpectrum", "blade_power_plus", "power", "rain",
-                "sparkle", "hierarchy", "vumeter", "bands", "bands_matrix", "blocks", "equalizer", "equalizer2d", "matrix_test",
+                "sparkle", "vumeter", "bands", "bands_matrix", "blocks", "equalizer", "equalizer2d", "matrix_test",
                 "touch_paint", "touch_paint2d",
             ).associateWith { Timing.NONE }
 

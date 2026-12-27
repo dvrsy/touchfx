@@ -65,6 +65,37 @@ class EngineLogicTest {
         assertEquals(0f, f.volume, 0.01f)
     }
 
+    // ---------------------------------------------------------------- contrast and fixed sensitivity
+
+    /** A loud 80 Hz tone with a quieter 2 kHz one: (low band, high band) after a second. */
+    private fun lowAndHigh(analyzer: AudioAnalyzer): Pair<Float, Float> {
+        val f = run(analyzer, 1.5) {
+            (0.3 * sin(2 * PI * 80 * it / rate) + 0.03 * sin(2 * PI * 2000 * it / rate)).toFloat()
+        }.last()
+        val low = (0 until 32).filter { AudioAnalyzer.bandCenterHz(it) < 120 }.maxOf { f.bandsRaw[it] }
+        val high = (0 until 32).filter { AudioAnalyzer.bandCenterHz(it) in 1500f..2700f }.maxOf { f.bandsRaw[it] }
+        return low to high
+    }
+
+    @Test
+    fun reactivityMakesLoudBandsStandOutMore() {
+        val (calmLow, calmHigh) = lowAndHigh(AudioAnalyzer().apply { reactivity = 0f })
+        val (sharpLow, sharpHigh) = lowAndHigh(AudioAnalyzer().apply { reactivity = 1f })
+        assertTrue("loudest band full: $calmLow $sharpLow", calmLow > 0.9f && sharpLow > 0.9f)
+        assertTrue("quieter band dimmer when reactive: $calmHigh -> $sharpHigh", sharpHigh < calmHigh * 0.7f)
+    }
+
+    @Test
+    fun fixedSensitivityKeepsQuietSoundDim() {
+        val quiet = sine(-50.0, 80.0)
+        val auto = run(AudioAnalyzer(), 1.5, quiet).last()
+        val fixed = run(AudioAnalyzer().apply { manualGain = true; manualSensitivity = 0.2f }, 1.5, quiet).last()
+        assertTrue("automatic gain lifts it: ${auto.lows}", auto.lows > 0.25f)
+        assertTrue("fixed stays dim: ${fixed.lows}", fixed.lows < auto.lows * 0.3f)
+        val louder = run(AudioAnalyzer().apply { manualGain = true; manualSensitivity = 0.9f }, 1.5, quiet).last()
+        assertTrue("higher sensitivity lights it more: ${louder.lows} > ${fixed.lows}", louder.lows > fixed.lows)
+    }
+
     // ---------------------------------------------------------------- silence threshold
 
     /** Sine at [dbfs] RMS level. */

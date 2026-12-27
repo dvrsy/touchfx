@@ -24,6 +24,12 @@
   phones, settings pages keep their layout whatever the system font size (pinch to zoom), the
   phone's dark mode no longer hides text, and the keyboard no longer covers the field you type in.
   Thanks to LedFx Mobile, where these fixes come from.
+- **Audio: Reactivity instead of Sensitivity.** The old Sensitivity slider did little, because
+  the automatic gain undid it. **Reactivity** now sets how far loud bands stand out from quiet ones,
+  the way LedFx does (its middle is LedFx's default), so effects show more contrast than before.
+  New **Fixed sensitivity** switch: a set level instead of the automatic gain, so background noise
+  isn't raised to full. Energy's bars are no longer stretched 1.6 times (they filled the strip
+  too easily). Thanks to LedFx Mobile 0.4.4, where this comes from.
 - **Effect preview online:** a web page plays all 70 effects on a simulated strip or matrix, made
   from the app's own effect code: <https://dvrsy.github.io/touchfx/effects/>. The documentation
   is now a website too, at <https://dvrsy.github.io/touchfx/>.

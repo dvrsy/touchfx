@@ -93,7 +93,8 @@ source; 10 effects come from WLED; the rest are TouchFx's own. The
   or **tap tempo** with optional simulated sound (a drum pattern from your beat).
 - **Analysis:** 32-band spectrum, bass/mid/high, kick and onset detection, tempo tracking, pitch.
 - **Silence threshold** per source (LedFx's `min_volume`); the tempo pauses in silence.
-- **Sensitivity** for quiet rooms or low phone volume.
+- **Reactivity** (contrast between loud and quiet bands, as LedFx's peak isolation) and an
+  optional **fixed sensitivity** instead of the automatic gain.
 
 ## Everything else
 

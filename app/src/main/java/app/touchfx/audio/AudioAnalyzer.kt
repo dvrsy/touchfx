@@ -12,6 +12,7 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.math.tan
 
 /**
  * One analysed slice of audio, produced once per rendered frame (60 fps).
@@ -158,8 +159,16 @@ class AudioAnalyzer(
         fun levelToDb(level: Float): Float = (level - 1f) * 100f
     }
 
-    /** User sensitivity, 0..1 (0.5 = neutral). */
-    @Volatile var sensitivity = 0.5f
+    /**
+     * How far loud bands stand out from quiet ones, and how eagerly kicks and hits count, 0..1
+     * (0.5 = LedFx's default `peak_isolation` of 0.4). Saved under the old name "sensitivity".
+     */
+    @Volatile var reactivity = 0.5f
+
+    /** A fixed sensitivity instead of the automatic gain, so background noise isn't raised to full. */
+    @Volatile var manualGain = false
+    /** With [manualGain]: 0..1, higher lights up for quieter sound. */
+    @Volatile var manualSensitivity = 0.5f
 
     /**
      * Silence threshold on LedFx's `min_volume` scale (see [levelOf]). Below it the analyser
@@ -310,8 +319,11 @@ class AudioAnalyzer(
             magDb[k] = 20f * log10(mag + 1e-9f)
         }
 
-        // ---- bands with adaptive gain
-        val gainDb = (sensitivity - 0.5f) * 36f
+        // ---- bands: level against the loudest recent one (or a fixed level), raised to LedFx's
+        // contrast power. LedFx's peak_isolation (0.4 at reactivity 0.5) gives the power.
+        val isolation = 0.1f + 0.6f * reactivity
+        val contrast = tan(0.5f * PI.toFloat() * (isolation + 1f) / 2f)
+        val manual = manualGain
         val bandsDb = FloatArray(BAND_COUNT)
         var frameMaxDb = -120f
         for (b in 0 until BAND_COUNT) {
@@ -322,20 +334,22 @@ class AudioAnalyzer(
             }
             val avg = sum / (bandEnd[b] - bandStart[b])
             val tilt = 24f * b / BAND_COUNT // music energy falls ~3 dB/octave
-            bandsDb[b] = 0.6f * best + 0.4f * avg + tilt + gainDb
+            bandsDb[b] = 0.6f * best + 0.4f * avg + tilt
             frameMaxDb = max(frameMaxDb, bandsDb[b])
         }
         // Auto-gain follows the loudest recent level. It is frozen while the gate is closed, so a
         // pause doesn't wind the gain up and make the music blow out when it comes back.
         if (!silent) {
-            peakDb = if (frameMaxDb > peakDb) frameMaxDb else max(PEAK_FLOOR_DB + gainDb, peakDb - 0.08f)
+            peakDb = if (frameMaxDb > peakDb) frameMaxDb else max(PEAK_FLOOR_DB, peakDb - 0.08f)
         }
-        val floorDb = peakDb - DYNAMIC_RANGE_DB
+        // The level that means full brightness: the recent peak, or the user's fixed choice.
+        val fullDb = if (manual) -10f - 45f * manualSensitivity else peakDb
+        val floorDb = fullDb - DYNAMIC_RANGE_DB
 
         val bands = FloatArray(BAND_COUNT)
         val raw = FloatArray(BAND_COUNT)
         for (b in 0 until BAND_COUNT) {
-            val target = ((bandsDb[b] - floorDb) / DYNAMIC_RANGE_DB).coerceIn(0f, 1f).let { it * it }
+            val target = min(1f, 10f.pow((bandsDb[b] - fullDb) * contrast / 20f))
             raw[b] = if (silent) 0f else target
         }
         val powerRaw = FloatArray(4)
@@ -343,13 +357,15 @@ class AudioAnalyzer(
 
         // ---- volume
         val volTarget = if (silent) 0f
-        else ((20f * log10(rms + 1e-9f) + 50f + gainDb) / 45f).coerceIn(0f, 1f)
+        else ((20f * log10(rms + 1e-9f) + 50f + if (manual) (manualSensitivity - 0.5f) * 36f else 0f) / 45f).coerceIn(0f, 1f)
         smoothVolume += (volTarget - smoothVolume) * (if (volTarget > smoothVolume) 0.5f else 0.1f)
 
         // ---- kick
         var bassEnergy = 0f
         for (k in bandStart[0] until bandEnd[5]) bassEnergy += 10f.pow(magDb[k] / 10f)
-        val kick = detectKick(bassEnergy, nowNanos, silent)
+        // With a fixed sensitivity, faint sound doesn't count as a kick either.
+        val tooFaint = manual && frameMaxDb < fullDb - 20f
+        val kick = detectKick(bassEnergy, nowNanos, silent || tooFaint)
         beatPulse = if (kick) 1f else beatPulse * 0.88f
 
         // ---- onset (spectral flux)
@@ -367,7 +383,7 @@ class AudioAnalyzer(
             beat = kick, onset = onset, beatPulse = beatPulse,
             beatPhase = phase, barPhase = (beatCount % 4) + phase, beatCount = beatCount,
             tempoBeat = tempoBeat, bpm = (60.0 / periodSec).toFloat(),
-            pitchMidi = if (silent) 0f else pitch(floorDb - gainDb),
+            pitchMidi = if (silent) 0f else pitch(floorDb),
             silent = silent,
             level = level,
         )
@@ -404,7 +420,7 @@ class AudioAnalyzer(
         if (silent || bassFilled < BEAT_HISTORY / 2 || mean <= 1e-9f) return false
 
         val normVar = variance / (mean * mean)
-        val c = (1.55f - 0.15f * ln(1f + normVar)).coerceIn(1.15f, 1.6f) - (sensitivity - 0.5f) * 0.3f
+        val c = (1.55f - 0.15f * ln(1f + normVar)).coerceIn(1.15f, 1.6f) - (reactivity - 0.5f) * 0.3f
         if (energy > c * mean && now - lastKickNanos > 280_000_000L) {
             lastKickNanos = now
             return true
@@ -424,7 +440,7 @@ class AudioAnalyzer(
         fluxIndex = (fluxIndex + 1) % FLUX_HISTORY
         if (fluxFilled < FLUX_HISTORY) fluxFilled++
         if (silent || fluxFilled < 10) return false
-        val threshold = mean + (2.2f - sensitivity) * sd + 0.08f
+        val threshold = mean + (2.2f - reactivity) * sd + 0.08f
         if (flux > threshold && now - lastOnsetNanos > 90_000_000L) {
             lastOnsetNanos = now
             return true

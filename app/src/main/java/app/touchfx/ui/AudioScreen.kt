@@ -184,13 +184,15 @@ fun AudioScreen(padding: PaddingValues, onRequestPhoneAudio: () -> Unit) {
             return@Column
         }
 
-        SectionTitle("Sensitivity")
-        LabeledSlider("How strongly lights react", sensitivity) { LightEngine.setSensitivity(it) }
+        SectionTitle("Reactivity")
+        LabeledSlider("How much loud parts stand out", sensitivity) { LightEngine.setSensitivity(it) }
         Text(
-            "Raise it for quiet rooms or low phone volume; lower it if everything stays maxed out.",
+            "Higher: loud bands stand out more against quiet ones and more kicks and hits count. " +
+                "Lower: calmer, fuller light. The middle is LedFx's default.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        ManualSensitivity()
 
         SectionTitle("Silence threshold")
         ThresholdMeter(
@@ -330,5 +332,27 @@ private fun Spectrum(bands: FloatArray, modifier: Modifier) {
             drawRect(TouchColors.blue, topLeft = Offset(x, size.height - 4f - blueH), size = Size(barW, blueH))
             if (h > blueH) drawRect(TouchColors.orange, topLeft = Offset(x, size.height - 4f - h), size = Size(barW, h - blueH))
         }
+    }
+}
+
+/** "Fixed sensitivity": a set level for full brightness instead of following the music's loudest. */
+@Composable
+private fun ManualSensitivity() {
+    val manual by LightEngine.manualGain.collectAsStateWithLifecycle()
+    val level by LightEngine.manualSensitivity.collectAsStateWithLifecycle()
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Fixed sensitivity", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "Normally TouchFx adjusts to how loud the music is, so even quiet sound lights up fully. " +
+                    "Switch this on so background noise and quiet passages stay dim.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = manual, onCheckedChange = { LightEngine.setManualGain(it) })
+    }
+    if (manual) {
+        LabeledSlider("Sensitivity (higher lights up for quieter sound)", level) { LightEngine.setManualSensitivity(it) }
     }
 }

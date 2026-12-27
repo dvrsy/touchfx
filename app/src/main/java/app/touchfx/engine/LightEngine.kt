@@ -83,7 +83,13 @@ object LightEngine {
     val audioSource: StateFlow<AudioSourceType> = _audioSource
 
     private val _sensitivity = MutableStateFlow(0.5f)
+    /** Reactivity of the analysis (see [AudioAnalyzer.reactivity]); saved as "sensitivity". */
     val sensitivity: StateFlow<Float> = _sensitivity
+
+    private val _manualGain = MutableStateFlow(false)
+    val manualGain: StateFlow<Boolean> = _manualGain
+    private val _manualSensitivity = MutableStateFlow(0.5f)
+    val manualSensitivity: StateFlow<Float> = _manualSensitivity
 
     /** Silence threshold (LedFx `min_volume`) per audio source; see [AudioAnalyzer.minVolume]. */
     private val _minVolume = MutableStateFlow(
@@ -212,6 +218,16 @@ object LightEngine {
 
     fun setSensitivity(value: Float) {
         _sensitivity.value = value.coerceIn(0f, 1f)
+        save()
+    }
+
+    fun setManualGain(on: Boolean) {
+        _manualGain.value = on
+        save()
+    }
+
+    fun setManualSensitivity(value: Float) {
+        _manualSensitivity.value = value.coerceIn(0f, 1f)
         save()
     }
 
@@ -599,7 +615,9 @@ object LightEngine {
         try {
             while (loopRunning) {
                 val now = System.nanoTime()
-                analyzer.sensitivity = _sensitivity.value
+                analyzer.reactivity = _sensitivity.value
+                analyzer.manualGain = _manualGain.value
+                analyzer.manualSensitivity = _manualSensitivity.value
                 analyzer.tapMode = _audioSource.value == AudioSourceType.TAP
                 analyzer.tapSimulate = _tapSimulate.value
                 analyzer.minVolume = _minVolume.value[_audioSource.value] ?: AudioAnalyzer.DEFAULT_MIN_VOLUME
@@ -817,6 +835,8 @@ object LightEngine {
         presets = _userPresets.value,
         audioSource = _audioSource.value,
         sensitivity = _sensitivity.value,
+        manualGain = _manualGain.value,
+        manualSensitivity = _manualSensitivity.value,
         masterBrightness = _masterBrightness.value,
         minVolume = _minVolume.value,
         tapBpm = _tapBpm.value,
@@ -840,6 +860,8 @@ object LightEngine {
         _userPresets.value = state.presets
         _audioSource.value = state.audioSource
         _sensitivity.value = state.sensitivity
+        _manualGain.value = state.manualGain
+        _manualSensitivity.value = state.manualSensitivity
         _masterBrightness.value = state.masterBrightness
         _minVolume.value = state.minVolume
         analyzer.tapBpm = state.tapBpm
@@ -881,6 +903,8 @@ object LightEngine {
             AudioSourceType.valueOf(prefs.getString("audioSource", "MICROPHONE")!!)
         }.getOrDefault(AudioSourceType.MICROPHONE)
         _sensitivity.value = prefs.getFloat("sensitivity", 0.5f)
+        _manualGain.value = prefs.getBoolean("manualGain", false)
+        _manualSensitivity.value = prefs.getFloat("manualSensitivity", 0.5f)
         _masterBrightness.value = prefs.getFloat("masterBrightness", 1f)
         analyzer.tapBpm = prefs.getFloat("tapBpm", 120f)
         _tapBpm.value = analyzer.tapBpm
@@ -919,6 +943,8 @@ object LightEngine {
             .putString("virtuals", virtuals.toString())
             .putString("audioSource", _audioSource.value.name)
             .putFloat("sensitivity", _sensitivity.value)
+            .putBoolean("manualGain", _manualGain.value)
+            .putFloat("manualSensitivity", _manualSensitivity.value)
             .putFloat("masterBrightness", _masterBrightness.value)
             .putString("presets", presets.toString())
             .putString("scenes", scenes.toString())

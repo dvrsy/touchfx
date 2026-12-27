@@ -217,7 +217,10 @@ On the **Audio** tab, choose what the lights listen to:
   the other effects move to a made-up drum pattern.
 
 **Silence threshold:** lights stay dark while the level is below the marker. Set it just above the
-background noise. **Sensitivity:** raise it for quiet rooms or low phone volume.
+background noise. **Reactivity:** higher makes loud parts stand out more against quiet ones (and
+more kicks and hits count); lower gives calmer, fuller light. **Fixed sensitivity:** normally
+TouchFx adjusts to how loud the music is, so even quiet music lights up fully. Switch it on and
+set **Sensitivity** if background noise or quiet passages should stay dim.
 
 ## 10. Backup and restore
 
