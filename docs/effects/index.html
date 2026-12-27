@@ -195,7 +195,7 @@ footer{color:var(--dim);font-size:14px;border-top:1px solid var(--line);margin-t
 
   $('count').textContent = `${D.effects.length} effects for LED strips and matrices, all playing.`;
   $('about').textContent = `Each effect with its default settings and the ${D.palette} palette, on a ${D.strip}-LED strip or ` +
-    `${D.cols}×${D.rows} matrix, while a made-up ${D.bpm} BPM track plays. A white ring shows the finger on touch effects.`;
+    `${D.cols}×${D.rows} matrix, while ${D.music} plays. A white ring shows the finger on touch effects.`;
 
   $('cats').insertAdjacentHTML('afterbegin', [['all', 'All'], ...cats.map(c => [c.id, c.title])].map(([id, t]) =>
     `<button type="button" data-cat="${esc(id)}" aria-pressed="${id === 'all'}">${esc(t)}</button>`).join(''));

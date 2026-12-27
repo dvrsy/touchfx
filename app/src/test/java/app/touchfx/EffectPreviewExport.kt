@@ -25,6 +25,7 @@ import java.util.zip.Deflater
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -43,6 +44,11 @@ class EffectPreviewExport {
     private val warmUpFrames = 4 * 60   // lets the tempo tracker lock on and effects settle
     private val recordFrames = 8 * 60   // 4 bars at 120 BPM
     private val keepEvery = 3           // 20 frames a second in the page
+    /** Settings the preview uses instead of an effect's defaults. */
+    private val previewSettings = mapOf(
+        // White paint on black reads more clearly than rainbow paint over a rainbow base.
+        "touch_paint2d" to mapOf("base" to "Black", "brush" to "Colour", "brush_color" to 0xFFFFFF),
+    )
 
     @Test
     fun export() {
@@ -78,7 +84,9 @@ class EffectPreviewExport {
         val data = JSONObject()
             .put("fps", 60 / keepEvery).put("frames", kept.count())
             .put("strip", strip).put("cols", cols).put("rows", rows)
-            .put("palette", "Rainbow").put("bpm", 120)
+            .put("palette", "Rainbow")
+            .put("music", if (System.getenv("TOUCHFX_PREVIEW_AUDIO").isNullOrBlank()) "a made-up 120 BPM track"
+                else "a real track (${audio.last().bpm.roundToInt()} BPM)")
             .put("categories", JSONArray(app.touchfx.effects.EffectCategory.entries.map {
                 JSONObject().put("id", it.name.lowercase()).put("title", it.title)
             }))
@@ -92,7 +100,7 @@ class EffectPreviewExport {
     private fun renderEffect(info: EffectInfo, audio: List<AudioFrame>, touches: List<List<Touch>>): Pair<JSONObject, String> {
         FxRandom.source = Random(7)
         val n = if (info.is2d) cols * rows else strip
-        val p = ParamValues(info.params)
+        val p = ParamValues(info.params, previewSettings[info.id] ?: emptyMap())
         val mirror = !info.is2d && p.b("mirror")
         val flip = !info.is2d && p.b("flip")
         val renderN = if (mirror) (n + 1) / 2 else n
@@ -216,7 +224,36 @@ class EffectPreviewExport {
     }
 
     /** A made-up track: kick on every beat, bass line, snare on 2 and 4, hi-hats, a simple tune. */
+    /**
+     * The music the effects play to: a real track when TOUCHFX_PREVIEW_AUDIO names an audio file
+     * (decoded with ffmpeg, from TOUCHFX_PREVIEW_START seconds in, 60 by default), otherwise a
+     * made-up 120 BPM beat. Only what the analyser hears goes into the page, never the sound.
+     */
     private fun music(): List<AudioFrame> {
+        val file = System.getenv("TOUCHFX_PREVIEW_AUDIO")
+        return if (file.isNullOrBlank()) madeUpMusic() else realMusic(File(file), System.getenv("TOUCHFX_PREVIEW_START")?.toDoubleOrNull() ?: 60.0)
+    }
+
+    private fun realMusic(file: File, start: Double): List<AudioFrame> {
+        require(file.isFile) { "no audio file at $file" }
+        val frames = warmUpFrames + recordFrames
+        val proc = ProcessBuilder("ffmpeg", "-v", "error", "-ss", start.toString(), "-i", file.path,
+            "-t", (frames / 60.0 + 1).toString(), "-ac", "1", "-ar", rate.toString(), "-f", "f32le", "-")
+            .redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        val bytes = proc.inputStream.readBytes()
+        check(proc.waitFor() == 0) { "ffmpeg could not read $file" }
+        val samples = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
+        check(samples.remaining() >= frames * hop) { "$file is too short after ${start}s" }
+        val analyzer = AudioAnalyzer()
+        val buf = FloatArray(hop)
+        return List(frames) { k ->
+            samples.get(buf)
+            analyzer.push(buf, hop)
+            analyzer.analyze((k + 1) * 1_000_000_000L / 60)
+        }
+    }
+
+    private fun madeUpMusic(): List<AudioFrame> {
         val analyzer = AudioAnalyzer()
         val noise = Random(1)
         val beat = rate / 2
