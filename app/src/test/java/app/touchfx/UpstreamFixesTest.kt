@@ -123,4 +123,32 @@ class UpstreamFixesTest {
         assertTrue("both lit: $litA / $litB", litA.isNotEmpty() && litB.isNotEmpty())
         assertTrue("against each other: $litA / $litB", litA.toSet() != litB.toSet())
     }
+
+    // #2255 plus TouchFx's steady rate: what fires each of Strobe's flashes is a choice.
+    @Test
+    fun strobeFlashesAtASteadyRateWithoutMusic() {
+        val fx = Effects.info("real_strobe").create()
+        val c = ctx("real_strobe", mapOf("bass_strobe_trigger" to "fixed rate", "strobe_trigger" to "fixed rate",
+            "strobe_rate" to 4f, "bass_strobe_decay_rate" to 0.3f, "strobe_decay_rate" to 0.3f))
+        val out = IntArray(30); var flashes = 0; var wasLit = false
+        repeat(120) { // two seconds
+            fx.render(c, out); c.time += c.dt
+            val lit = out.any { Rgb.r(it) + Rgb.g(it) + Rgb.b(it) > 200 }
+            if (lit && !wasLit) flashes++
+            wasLit = lit
+        }
+        assertTrue("flashes in 2 s: $flashes", flashes in 7..9)
+    }
+
+    @Test
+    fun strobeCanFlashOnEachBeatAndTakesLedFxsDrumTriggers() {
+        fun frame(tempoBeat: Boolean = false, kick: Boolean = false, onset: Boolean = false) = AudioFrame(FloatArray(32), FloatArray(32), 0f,
+            FloatArray(4), FloatArray(4), kick, onset, 0f, 0f, 0f, 0, tempoBeat, 120f, 0f, false)
+        val strobe = app.touchfx.effects.RealStrobe
+        assertTrue(strobe.fires("tempo beat", frame(tempoBeat = true), false))
+        assertTrue(!strobe.fires("tempo beat", frame(kick = true), false))
+        assertTrue(strobe.fires("kick", frame(kick = true), false))
+        assertTrue(strobe.fires("hi-hat", frame(onset = true), false))
+        assertTrue(!strobe.fires("fixed rate", frame(kick = true, onset = true, tempoBeat = true), false))
+    }
 }

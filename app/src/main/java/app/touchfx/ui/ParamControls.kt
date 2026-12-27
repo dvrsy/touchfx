@@ -177,12 +177,12 @@ private fun ChoiceRow(param: ChoiceParam, current: String, onPick: (String) -> U
         Text(param.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Box {
             OutlinedButton(shape = TouchShapes.control, onClick = { open = true }) {
-                Text(prettyOption(current))
+                Text(param.labels[current] ?: prettyOption(current))
                 Icon(Icons.Rounded.ArrowDropDown, null)
             }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 param.options.forEach { o ->
-                    DropdownMenuItem(text = { Text(prettyOption(o)) }, onClick = { open = false; onPick(o) })
+                    DropdownMenuItem(text = { Text(param.labels[o] ?: prettyOption(o)) }, onClick = { open = false; onPick(o) })
                 }
             }
         }

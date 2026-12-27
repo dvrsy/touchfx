@@ -42,6 +42,11 @@
   roll above 0). **Bar: Swap the two halves**, so two Bars started together move against each
   other. On lights with fewer than 50 LEDs, gradient roll is now as slow as on one with 50, so it
   doesn't flicker through the colours.
+- **Strobe does it all:** choose what fires its large flash and its small white flashes, each on
+  its own: **Jump in the bass** (as before), **Each beat**, **Any hit** or **Steady rate**, with
+  the flashes per second. So a steady strobe in the palette's colours no longer needs Random
+  Flash, which keeps its own Fixed rate as before. LedFx's presets with kick, snare or hi-hat
+  triggers use the nearest TouchFx hears.
 - **Effect preview online:** a web page plays all 70 effects on a simulated strip or matrix, made
   from the app's own effect code: <https://dvrsy.github.io/touchfx/effects/>. The documentation
   is now a website too, at <https://dvrsy.github.io/touchfx/>.

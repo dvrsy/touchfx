@@ -81,6 +81,12 @@ Tap a light to open its screen:
 The switch on each light turns it on or off; the slider at the top of the Lights tab dims all
 lights at once.
 
+**Strobes:** **Strobe** is the one to start with. Its large flash (the whole light, in the
+palette's colours) and its small white flashes each have their own trigger: **Jump in the bass**,
+**Each beat**, **Any hit** or **Steady rate** (set the flashes per second below). **BPM Strobe**
+flashes in fixed parts of the beat with patterns; **Random Flash** gives random flashes in one
+colour, or the same at a fixed rate. The XY pad's **Strobe** flashes any effect.
+
 ## 5. Chase and Blend
 
 These effects are made for groups and for combining effects:

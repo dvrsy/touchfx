@@ -19,6 +19,8 @@ source; 10 effects come from WLED; the rest are TouchFx's own. The
 | From WLED | Blink, Blink Rainbow, Bpm, Lightning, Gravfreq, Puddlepeak |
 | Matrix (2D) | Plasma2d, PlasmaWled2d, Concentric, Texter, Equalizer2d, Radial, Matrix test; from WLED: Blobs, Octopus, Soap, Tartan |
 
+- **Strobe** fires its whole-light flash and its small flashes on a jump in the bass, each beat,
+  any hit or at a steady rate (flashes per second), each chosen on its own.
 - **Settings as in LedFx:** each ported effect has LedFx's options, defaults and ranges, plus blur,
   mirror, reverse and gradient roll (faster with the bass if you like). Each light remembers its settings per effect.
 - **Presets:** 110 from LedFx built in; save your own.

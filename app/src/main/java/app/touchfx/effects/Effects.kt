@@ -92,13 +92,16 @@ object Effects {
             FloatParam("mids_sensitivity", "Mids sensitivity", 0.03f, 0.3f, 0.05f),
             FloatParam("high_sensitivity", "Highs sensitivity", 0.03f, 0.3f, 0.1f),
         ) + commonParams(mirror = true), usesGradient = false) { Rain() },
-        EffectInfo("real_strobe", "Strobe", CLASSIC, "Bass flashes plus white strobes on hits", listOf(
+        EffectInfo("real_strobe", "Strobe", CLASSIC, "Whole-light flashes plus white strobes, on the bass, the beat, hits or at a steady rate", listOf(
             FloatParam("color_step", "Colour step", 0f, 0.25f, 0.0625f),
             FloatParam("bass_strobe_decay_rate", "Bass strobe decay", 0f, 1f, 0.5f),
             ColorParam("strobe_color", "Strobe colour", 0xFFFFFF),
             IntParam("strobe_width", "Strobe width (LEDs)", 0, 1000, 10),
             FloatParam("strobe_decay_rate", "Strobe decay", 0f, 1f, 0.5f),
             FloatParam("color_shift_delay", "Colour shift delay (s)", 0f, 1f, 1f),
+            ChoiceParam("bass_strobe_trigger", "Large flash on", RealStrobe.TRIGGERS, "volume beat", RealStrobe.TRIGGER_LABELS),
+            ChoiceParam("strobe_trigger", "Small flashes on", RealStrobe.TRIGGERS, "onset", RealStrobe.TRIGGER_LABELS),
+            FloatParam("strobe_rate", "Steady rate (flashes per second)", 0.5f, 25f, 4f),
         ) + commonParams()) { RealStrobe() },
         EffectInfo("scan", "Scan", CLASSIC, "Blocks sweep back and forth, pushed by the music", listOf(
             BoolParam("bounce", "Bounce", true),
