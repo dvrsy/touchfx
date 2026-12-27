@@ -80,4 +80,41 @@ class EffectFiltersTest {
         assertFalse(EffectTag.ONE_D in EffectFilters.offeredTags(matrix = false))
         assertEquals(EffectTag.entries, EffectFilters.offeredTags(matrix = true))
     }
+
+    // ---------------------------------------------------------------- stepping through effects
+
+    private val order = EffectFilters.pickerOrder(all)
+    private fun step(current: String, delta: Int, shown: List<String> = order.map { it.id }) =
+        EffectFilters.step(order, shown.map { Effects.info(it) }, current, delta)?.id
+
+    @Test
+    fun pickerOrderGoesGroupByGroupAndKeepsTheCatalogueOrderInside() {
+        assertEquals(all.size, order.size)
+        assertEquals(order.map { it.category.ordinal }.sorted(), order.map { it.category.ordinal })
+        val touch = all.filter { it.category.name == "TOUCH" }.map { it.id }
+        assertEquals(touch, order.take(touch.size).map { it.id })
+    }
+
+    @Test
+    fun nextAndPreviousFollowThePickerAndWrapAround() {
+        val ids = order.map { it.id }
+        assertEquals(ids[1], step(ids[0], +1))
+        assertEquals(ids[0], step(ids[1], -1))
+        assertEquals(ids.first(), step(ids.last(), +1))
+        assertEquals(ids.last(), step(ids.first(), -1))
+    }
+
+    @Test
+    fun stepsStayInsideTheFilteredEffects() {
+        val fav = listOf("fire", "rainbow", "plasma2d").map { Effects.info(it) }
+        val shown = order.filter { it in fav }.map { it.id }
+        assertEquals(shown[1], step(shown[0], +1, shown))
+        assertEquals(shown[0], step(shown.last(), +1, shown))
+        // The current effect is hidden by the filters: go to the nearest shown one on that side.
+        val hidden = order.first { it.id !in shown && order.indexOf(it) > order.indexOfFirst { e -> e.id == shown[0] } &&
+            order.indexOf(it) < order.indexOfFirst { e -> e.id == shown[1] } }.id
+        assertEquals(shown[1], step(hidden, +1, shown))
+        assertEquals(shown[0], step(hidden, -1, shown))
+        assertEquals(null, step("fire", +1, emptyList()))
+    }
 }

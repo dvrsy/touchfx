@@ -38,6 +38,8 @@ class BackupTest {
         presets = listOf(Preset("user:1", "Mine", "energy", mapOf("sensitivity" to 0.7), listOf(0xFF0000, 0x0000FF))),
         audioSource = AudioSourceType.TAP,
         sensitivity = 0.65f,
+        manualGain = true,
+        manualSensitivity = 0.3f,
         masterBrightness = 0.4f,
         minVolume = mapOf(AudioSourceType.MICROPHONE to 0.5f, AudioSourceType.PHONE_AUDIO to 0.2f, AudioSourceType.TAP to 0.34f),
         tapBpm = 128f,
@@ -58,6 +60,17 @@ class BackupTest {
             back.copy(devices = emptyList(), virtuals = emptyList(), scenes = emptyList(), presets = emptyList()))
         assertEquals("Hallo Wörld", back.virtuals.first { it.id == "g" }.settings.config("texter2d")["text"])
         assertEquals("2 devices, 1 group, 1 scene, 1 own preset", Backup.summary(back))
+    }
+
+    @Test
+    fun backupsFromBeforeFixedSensitivityUseTheAutomaticGain() {
+        val o = Backup.encode(state, Backup.SCHEMA, "0.1.0", "x")
+        val settings = o.getJSONObject("settings")
+        settings.remove("manual_gain"); settings.remove("manual_sensitivity")
+        val back = Backup.decode(o.toString())
+        assertFalse(back.manualGain)
+        assertEquals(0.5f, back.manualSensitivity)
+        assertEquals(0.65f, back.sensitivity)
     }
 
     @Test

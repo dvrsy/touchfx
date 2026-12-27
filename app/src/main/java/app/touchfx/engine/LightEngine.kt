@@ -42,6 +42,7 @@ import app.touchfx.net.DeviceMonitor
 import java.net.InetAddress
 import java.util.UUID
 import kotlin.math.abs
+import kotlin.math.max
 
 /**
  * The light engine: every frame (60 fps) it analyses audio, renders each virtual's effect,
@@ -83,7 +84,13 @@ object LightEngine {
     val audioSource: StateFlow<AudioSourceType> = _audioSource
 
     private val _sensitivity = MutableStateFlow(0.5f)
+    /** Reactivity of the analysis (see [AudioAnalyzer.reactivity]); saved as "sensitivity". */
     val sensitivity: StateFlow<Float> = _sensitivity
+
+    private val _manualGain = MutableStateFlow(false)
+    val manualGain: StateFlow<Boolean> = _manualGain
+    private val _manualSensitivity = MutableStateFlow(0.5f)
+    val manualSensitivity: StateFlow<Float> = _manualSensitivity
 
     /** Silence threshold (LedFx `min_volume`) per audio source; see [AudioAnalyzer.minVolume]. */
     private val _minVolume = MutableStateFlow(
@@ -212,6 +219,16 @@ object LightEngine {
 
     fun setSensitivity(value: Float) {
         _sensitivity.value = value.coerceIn(0f, 1f)
+        save()
+    }
+
+    fun setManualGain(on: Boolean) {
+        _manualGain.value = on
+        save()
+    }
+
+    fun setManualSensitivity(value: Float) {
+        _manualSensitivity.value = value.coerceIn(0f, 1f)
         save()
     }
 
@@ -422,6 +439,7 @@ object LightEngine {
 
     fun deleteScene(id: String) {
         if (_playlist.value?.playlistId == id) stopPlaylist()
+        releaseHeldScene(id)
         _scenes.update { list -> list.filterNot { it.id == id } }
         save()
     }
@@ -508,30 +526,45 @@ object LightEngine {
         if (_playlist.value != null) main.postDelayed(playlistTick, 200)
     }
 
-    /** What a held scene's lights showed before it was pressed; null when nothing is held. */
-    private var held: Map<String, VirtualConfig>? = null
+    /** The hold-to-play scenes held down now, and what their lights showed before ([SceneLogic.hold]). */
+    private var held = HeldScenes()
+
+    /** The lights as they will be once every held scene is let go (what gets saved). */
+    private fun lightsWithoutHolds(): List<VirtualConfig> =
+        if (held.isEmpty) _virtuals.value else SceneLogic.restore(held.base, _virtuals.value)
 
     /**
-     * Hold-to-play: applies the scene until [releaseHeldScene]. Not saved, so if the app is
-     * closed while holding, the lights come back as they were before.
+     * Hold-to-play: applies the scene until [releaseHeldScene]. Several can be held at once; on
+     * lights they share, the last one pressed wins. Not saved, so if the app is closed while
+     * holding, the lights come back as they were before.
      */
     @Synchronized
     fun holdScene(id: String) {
-        releaseHeldScene()
         val scene = _scenes.value.firstOrNull { it.id == id } ?: return
-        // A running playlist waits while the hold scene plays, and carries on afterwards.
-        _playlist.update { st -> st?.let { PlaylistLogic.pause(it, clockMs()) } }
-        held = SceneLogic.snapshot(scene, _virtuals.value)
-        _virtuals.update { SceneLogic.apply(scene, it) }
+        // A running playlist waits while hold scenes play, and carries on after the last.
+        if (held.isEmpty) _playlist.update { st -> st?.let { PlaylistLogic.pause(it, clockMs()) } }
+        var next = held
+        _virtuals.update { lights -> SceneLogic.hold(held, scene, lights).let { (h, v) -> next = h; v } }
+        held = next
     }
 
-    /** Ends a held scene and puts its lights back as they were. */
+    /**
+     * Lets go of the held scene [id] (the others keep playing), or of all of them when [id] is
+     * null; once none is held, their lights are back as they were.
+     */
     @Synchronized
-    fun releaseHeldScene() {
-        val snap = held ?: return
-        held = null
-        _virtuals.update { SceneLogic.restore(snap, it) }
-        _playlist.update { st -> st?.let { PlaylistLogic.resume(it, clockMs()) } }
+    fun releaseHeldScene(id: String? = null) {
+        if (held.isEmpty) return
+        if (id == null) {
+            val base = held.base
+            held = HeldScenes()
+            _virtuals.update { SceneLogic.restore(base, it) }
+        } else {
+            var next = held
+            _virtuals.update { lights -> SceneLogic.release(held, id, _scenes.value, lights).let { (h, v) -> next = h; v } }
+            held = next
+        }
+        if (held.isEmpty) _playlist.update { st -> st?.let { PlaylistLogic.resume(it, clockMs()) } }
     }
 
     // ---------------------------------------------------------------- render loop
@@ -583,7 +616,9 @@ object LightEngine {
         try {
             while (loopRunning) {
                 val now = System.nanoTime()
-                analyzer.sensitivity = _sensitivity.value
+                analyzer.reactivity = _sensitivity.value
+                analyzer.manualGain = _manualGain.value
+                analyzer.manualSensitivity = _manualSensitivity.value
                 analyzer.tapMode = _audioSource.value == AudioSourceType.TAP
                 analyzer.tapSimulate = _tapSimulate.value
                 analyzer.minVolume = _minVolume.value[_audioSource.value] ?: AudioAnalyzer.DEFAULT_MIN_VOLUME
@@ -738,9 +773,11 @@ object LightEngine {
             rt.r = FloatArray(renderN); rt.g = FloatArray(renderN); rt.b = FloatArray(renderN); rt.tmp = FloatArray(renderN)
         }
 
-        // Gradient roll: LedFx shifts the gradient by `gradient_roll` LEDs per frame.
-        val roll = p.f("gradient_roll")
-        rt.gradientOffset = if (roll > 0f) frac(rt.gradientOffset + roll * ctx.dt * 60f / renderN) else 0f
+        // Gradient roll: LedFx shifts the gradient by `gradient_roll` LEDs per frame, faster with
+        // the bass by `gradient_roll_bass` (#2511). A light under 50 LEDs takes as long for the
+        // gradient as one with 50, so it doesn't flicker through the colours (#3383).
+        val roll = p.f("gradient_roll") * (1f + p.f("gradient_roll_bass") * ctx.audio.lowsPower())
+        rt.gradientOffset = if (roll > 0f) frac(rt.gradientOffset + roll * ctx.dt * 60f / max(renderN, 50)) else 0f
         ctx.gradientOffset = if (pad != null) frac(rt.gradientOffset + XyPad.paletteShift(pad)) else rt.gradientOffset
         ctx.p = p
         ctx.palette = padPalette ?: Palettes.resolve(s.paletteId, s.customGradient)
@@ -796,11 +833,13 @@ object LightEngine {
     /** Everything the app saves, as it will be stored (a held scene counts as released). */
     fun snapshot(): AppState = AppState(
         devices = _devices.value,
-        virtuals = held?.let { SceneLogic.restore(it, _virtuals.value) } ?: _virtuals.value,
+        virtuals = lightsWithoutHolds(),
         scenes = _scenes.value,
         presets = _userPresets.value,
         audioSource = _audioSource.value,
         sensitivity = _sensitivity.value,
+        manualGain = _manualGain.value,
+        manualSensitivity = _manualSensitivity.value,
         masterBrightness = _masterBrightness.value,
         minVolume = _minVolume.value,
         tapBpm = _tapBpm.value,
@@ -824,6 +863,8 @@ object LightEngine {
         _userPresets.value = state.presets
         _audioSource.value = state.audioSource
         _sensitivity.value = state.sensitivity
+        _manualGain.value = state.manualGain
+        _manualSensitivity.value = state.manualSensitivity
         _masterBrightness.value = state.masterBrightness
         _minVolume.value = state.minVolume
         analyzer.tapBpm = state.tapBpm
@@ -865,6 +906,8 @@ object LightEngine {
             AudioSourceType.valueOf(prefs.getString("audioSource", "MICROPHONE")!!)
         }.getOrDefault(AudioSourceType.MICROPHONE)
         _sensitivity.value = prefs.getFloat("sensitivity", 0.5f)
+        _manualGain.value = prefs.getBoolean("manualGain", false)
+        _manualSensitivity.value = prefs.getFloat("manualSensitivity", 0.5f)
         _masterBrightness.value = prefs.getFloat("masterBrightness", 1f)
         analyzer.tapBpm = prefs.getFloat("tapBpm", 120f)
         _tapBpm.value = analyzer.tapBpm
@@ -887,7 +930,7 @@ object LightEngine {
         _devices.value.forEach { arr.put(it.toJson()) }
         val virtuals = JSONArray()
         // A held scene is temporary: store the lights as they will be after it is released.
-        val toStore = held?.let { SceneLogic.restore(it, _virtuals.value) } ?: _virtuals.value
+        val toStore = lightsWithoutHolds()
         toStore.forEach { virtuals.put(it.toJson()) }
         val presets = JSONArray()
         _userPresets.value.forEach { presets.put(it.toJson()) }
@@ -903,6 +946,8 @@ object LightEngine {
             .putString("virtuals", virtuals.toString())
             .putString("audioSource", _audioSource.value.name)
             .putFloat("sensitivity", _sensitivity.value)
+            .putBoolean("manualGain", _manualGain.value)
+            .putFloat("manualSensitivity", _manualSensitivity.value)
             .putFloat("masterBrightness", _masterBrightness.value)
             .putString("presets", presets.toString())
             .putString("scenes", scenes.toString())

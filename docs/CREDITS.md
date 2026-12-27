@@ -14,6 +14,15 @@ Effects, setting names and ranges, gradients and the built-in presets are adapte
 [LedFx](https://github.com/LedFx/LedFx) by the LedFx developers, licensed under the GPL-3.0. The
 presets are generated from LedFx's `presets.py` (`tools/convert_ledfx_presets.py`).
 
+Twinklefox follows LedFx's own version, which is inspired by Mark Kriegsman's TwinkleFOX for
+FastLED and WLED's `twinklefox_base`.
+
+## FastNoiseLite
+
+Noise and Smoke use a Kotlin port of part of [FastNoiseLite](https://github.com/Auburn/FastNoiseLite)
+(OpenSimplex2 in 3D and fractal octaves, `effects/FastNoise.kt`) by Jordan Peck and contributors,
+licensed under the MIT License, the same library LedFx uses through pyfastnoiselite.
+
 ## Techniques
 
 Ink's liquid follows the method of Jos Stam's paper "Stable Fluids" (SIGGRAPH 1999); the code is
@@ -21,8 +30,8 @@ TouchFx's own.
 
 ## WLED
 
-Blink, Blink Rainbow, Bpm, Lightning, Gravfreq, Puddlepeak, Blobs, Octopus, Soap and Tartan and
-their helper functions (`effects/Wled.kt`) are ported from [WLED](https://github.com/wled/WLED),
+The 37 WLED effects (Blink, Blink Rainbow, Bpm, Lightning, Gravfreq, Puddlepeak and the matrix
+effects listed below) and their helper functions (`effects/Wled.kt`) are ported from [WLED](https://github.com/wled/WLED),
 © 2016-present Christian Schwinne and individual WLED contributors, licensed under the EUPL v. 1.2
 or later and used here under the GPL-3.0 via the EUPL's compatibility clause. Effect authors as
 WLED credits them:
@@ -34,7 +43,24 @@ WLED credits them:
 | Octopus | Stepko and Sutaburosu, adapted by @blazoncek |
 | Soap | Stepko (idea by Stefan Petrick), adapted by @blazoncek, optimised by @dedehai |
 | Tartan | Elliott Kember, modified by Andrew Tuline |
+| Black Hole, Drift, Frizzles, Plasma Ball | Stepko, modified by Andrew Tuline (Plasma Ball optimised by softhack007) |
+| Colored Bursts, DNA Spiral, Hiphotic, Pulser, Sindots, Sun Radiation | ldirko, modified by Andrew Tuline |
+| DNA | ldirko, updated by Preyy, WLED conversion by Andrew Tuline |
+| Firenoise, Julia, Lissajous | Andrew Tuline |
+| Metaballs | Stefan Petrick, adapted by Andrew Tuline |
+| Polar Lights | Kostyantyn Matviyevskyy, modified by Andrew Tuline and @dedehai |
+| Squared Swirl, Swirl | Mark Kriegsman, modified by Andrew Tuline |
+| Waverly | Stepko, modified by Andrew Tuline |
+| Spaceships, Ghost Rider | stepko, adapted by Blaz Kristan |
+| Crazy Bees, Drift Rose | stepko, adapted by Blaz Kristan, improved by @dedehai |
+| Rotozoomer | ldirko, adapted by Blaz Kristan |
+| Distortion Waves | ldirko |
+| Waving Cell | Stepko, adapted by @blazoncek, improved by @dedehai |
+| Funky Plank | adapted by Will Tatam |
 | Blink, Blink Rainbow, Bpm, Lightning | WLED contributors |
+
+Many of the matrix effects first appeared on the Soulmate Lights editor
+(editor.soulmatelights.com). `wu_pixel` (soft pixels) is by u/sutaburosu.
 
 The Audio Sync packets (`engine/AudioSync.kt`) follow the packet layout and frequency channels
 of WLED's AudioReactive usermod (`audio_reactive.h`); the code is TouchFx's own.

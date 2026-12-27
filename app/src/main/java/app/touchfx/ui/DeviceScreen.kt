@@ -48,6 +48,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
@@ -139,6 +145,7 @@ fun LightScreen(virtualId: String, onBack: () -> Unit, onOpenWled: (String) -> U
 
     var confirmDelete by remember { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
+    val effectFilter = rememberEffectFilter()
     var showSave by remember { mutableStateOf(false) }
     var editingChild by remember { mutableStateOf<String?>(null) }
     var showPad by remember { mutableStateOf(false) }
@@ -168,14 +175,8 @@ fun LightScreen(virtualId: String, onBack: () -> Unit, onOpenWled: (String) -> U
             )
         },
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 40.dp)
-        ) {
+        // Preview, brightness and effect first (on the left when wide), then the settings.
+        TwoPane(padding, first = {
             // ---- preview, on/off, brightness
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 Column(Modifier.padding(16.dp)) {
@@ -226,7 +227,36 @@ fun LightScreen(virtualId: String, onBack: () -> Unit, onOpenWled: (String) -> U
                     Icon(Icons.Rounded.SwapHoriz, "Change effect")
                 }
             }
-
+            // Previous / Next: through the effects the picker shows, in its order and with its chips.
+            val matrix = virtual.rows > 1
+            val offered = remember(matrix) { EffectFilters.pickerOrder(Effects.all).filter { matrix || !it.is2d } }
+            val stepTags = effectFilter.tags.filter { it in EffectFilters.offeredTags(matrix) }.toSet()
+            val stepList = EffectFilters.filter(offered, stepTags, effectFilter.favourites)
+            val stepAt = stepList.indexOfFirst { it.id == info.id }
+            fun stepEffect(delta: Int) {
+                EffectFilters.step(offered, stepList, info.id, delta)?.let { e ->
+                    LightEngine.updateSettings(virtualId) { it.copy(effectId = e.id) }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                TextButton(onClick = { stepEffect(-1) }, enabled = stepList.isNotEmpty()) {
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, null)
+                    Text("Previous")
+                }
+                Text(
+                    (if (stepAt >= 0) "${stepAt + 1} of ${stepList.size}" else "${stepList.size} effects") +
+                        if (stepList.size < offered.size) " (filtered)" else "",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { stepEffect(+1) }, enabled = stepList.isNotEmpty()) {
+                    Text("Next")
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
+                }
+            }
+        }, second = {
             // ---- presets
             val builtIn = remember(info.id) { Preset.builtInFor(info.id) }
             val mine = userPresets.filter { it.effectId == info.id }
@@ -409,7 +439,7 @@ fun LightScreen(virtualId: String, onBack: () -> Unit, onOpenWled: (String) -> U
                     }
                 }
             }
-        }
+        })
     }
 
     editingChild?.let { childId ->
@@ -417,7 +447,7 @@ fun LightScreen(virtualId: String, onBack: () -> Unit, onOpenWled: (String) -> U
     }
 
     if (showPicker) {
-        EffectPickerSheet(current = info.id, matrix = virtual.rows > 1, onDismiss = { showPicker = false }) { picked ->
+        EffectPickerSheet(current = info.id, matrix = virtual.rows > 1, filter = effectFilter, onDismiss = { showPicker = false }) { picked ->
             LightEngine.updateSettings(virtualId) { it.copy(effectId = picked.id) }
             showPicker = false
         }
@@ -450,13 +480,28 @@ fun LightScreen(virtualId: String, onBack: () -> Unit, onOpenWled: (String) -> U
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun EffectPickerSheet(current: String, matrix: Boolean, onDismiss: () -> Unit, onPick: (EffectInfo) -> Unit) {
+private fun EffectPickerSheet(
+    current: String, matrix: Boolean, filter: EffectFilterState, onDismiss: () -> Unit, onPick: (EffectInfo) -> Unit,
+) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(true)) {
+        // Opens at the chosen effect: once its chip is laid out, scroll it to a third of the way down.
+        val scroll = rememberScrollState()
+        val scope = rememberCoroutineScope()
+        var content by remember { mutableStateOf<LayoutCoordinates?>(null) }
+        var scrolledToCurrent by remember { mutableStateOf(false) }
+        val currentChip = Modifier.onGloballyPositioned { chip ->
+            val list = content
+            if (scrolledToCurrent || list == null || !list.isAttached || scroll.viewportSize == 0) return@onGloballyPositioned
+            scrolledToCurrent = true
+            val y = list.localPositionOf(chip, Offset.Zero).y
+            scope.launch { scroll.scrollTo((y - scroll.viewportSize / 3f).roundToInt().coerceAtLeast(0)) }
+        }
         // Full height, so the sheet doesn't shrink and jump when the filters leave only a few effects.
         Column(
             Modifier
                 .fillMaxHeight()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
+                .onGloballyPositioned { content = it }
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
                 .padding(bottom = 24.dp)
@@ -464,7 +509,6 @@ private fun EffectPickerSheet(current: String, matrix: Boolean, onDismiss: () ->
             Text("Choose an effect", style = MaterialTheme.typography.titleLarge)
             val offered = Effects.all.filter { matrix || !it.is2d }
             val tags = EffectFilters.offeredTags(matrix)
-            val filter = rememberEffectFilter()
             val selected = filter.tags.filter { it in tags }.toSet()
             var query by remember { mutableStateOf("") }
             val shown = EffectFilters.filter(offered, selected, filter.favourites, query)
@@ -523,6 +567,7 @@ private fun EffectPickerSheet(current: String, matrix: Boolean, onDismiss: () ->
                             favourite = e.id in filter.favourites,
                             onClick = { onPick(e) },
                             onLongClick = { filter.toggleFavourite(e.id) },
+                            modifier = if (e.id == current) currentChip else Modifier,
                         )
                     }
                 }
@@ -542,7 +587,10 @@ private fun EffectPickerSheet(current: String, matrix: Boolean, onDismiss: () ->
 /** An effect in the picker: tap to choose it, long-press to star or unstar it. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EffectChip(info: EffectInfo, selected: Boolean, favourite: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun EffectChip(
+    info: EffectInfo, selected: Boolean, favourite: Boolean, onClick: () -> Unit, onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val haptics = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -550,7 +598,7 @@ private fun EffectChip(info: EffectInfo, selected: Boolean, favourite: Boolean, 
         color = if (selected) colors.secondaryContainer else colors.surface,
         contentColor = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
         border = if (selected) null else BorderStroke(1.dp, colors.outline),
-        modifier = Modifier.height(32.dp).clip(RoundedCornerShape(8.dp)).combinedClickable(
+        modifier = modifier.height(32.dp).clip(RoundedCornerShape(8.dp)).combinedClickable(
             onClick = onClick,
             onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick() },
             onLongClickLabel = if (favourite) "Remove from favourites" else "Add to favourites",
@@ -566,15 +614,6 @@ private fun EffectChip(info: EffectInfo, selected: Boolean, favourite: Boolean, 
             if (favourite) Icon(Icons.Rounded.Star, "Favourite", Modifier.size(FilterChipDefaults.IconSize), tint = colors.primary)
         }
     }
-}
-
-@Composable
-private fun GradientDot(colors: List<Int>) {
-    val c = colors.map { rgbColor(it) }
-    Box(
-        Modifier.size(16.dp).clip(RoundedCornerShape(8.dp))
-            .background(if (c.size > 1) Brush.horizontalGradient(c) else Brush.horizontalGradient(listOf(c[0], c[0])))
-    )
 }
 
 @Composable

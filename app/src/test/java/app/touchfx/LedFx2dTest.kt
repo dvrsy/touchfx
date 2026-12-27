@@ -41,8 +41,8 @@ class LedFx2dTest {
         val img = render("equalizer2d", 32, 16, mapOf("bands" to 8, "filtered" to false))
         assertTrue("bass bars tall: ${height(img, 32, 16, 0)}", height(img, 32, 16, 0) >= 12)
         assertTrue("treble bars short: ${height(img, 32, 16, 31)}", height(img, 32, 16, 31) <= 3)
-        // Bars grow from the bottom.
-        assertTrue(img[15 * 32 + 31] != 0 && img[0 * 32 + 31] == 0)
+        // Bars grow from the bottom; a bar at (nearly) no volume is dark (LedFx #2597).
+        assertTrue(img[15 * 32] != 0 && img[0] == 0)
     }
 
     @Test

@@ -17,7 +17,10 @@ data class AppState(
     val scenes: List<Scene>,
     val presets: List<Preset>,
     val audioSource: AudioSourceType = AudioSourceType.MICROPHONE,
+    /** Reactivity of the audio analysis (the setting was called Sensitivity before 0.5). */
     val sensitivity: Float = 0.5f,
+    val manualGain: Boolean = false,
+    val manualSensitivity: Float = 0.5f,
     val masterBrightness: Float = 1f,
     val minVolume: Map<AudioSourceType, Float> = AudioSourceType.entries.associateWith { AudioAnalyzer.DEFAULT_MIN_VOLUME },
     val tapBpm: Float = 120f,
@@ -45,6 +48,8 @@ object Backup {
         val settings = JSONObject()
             .put("audio_source", state.audioSource.name)
             .put("sensitivity", state.sensitivity.toDouble())
+            .put("manual_gain", state.manualGain)
+            .put("manual_sensitivity", state.manualSensitivity.toDouble())
             .put("master_brightness", state.masterBrightness.toDouble())
             .put("tap_bpm", state.tapBpm.toDouble())
             .put("tap_simulate", state.tapSimulate)
@@ -88,6 +93,8 @@ object Backup {
                 presets = list(o.optJSONArray("presets")) { Preset.fromJson(it) },
                 audioSource = runCatching { AudioSourceType.valueOf(s.optString("audio_source")) }.getOrDefault(AudioSourceType.MICROPHONE),
                 sensitivity = s.optDouble("sensitivity", 0.5).toFloat().coerceIn(0f, 1f),
+                manualGain = s.optBoolean("manual_gain", false),
+                manualSensitivity = s.optDouble("manual_sensitivity", 0.5).toFloat().coerceIn(0f, 1f),
                 masterBrightness = s.optDouble("master_brightness", 1.0).toFloat().coerceIn(0f, 1f),
                 minVolume = AudioSourceType.entries.associateWith {
                     (mv?.optDouble(it.name, AudioAnalyzer.DEFAULT_MIN_VOLUME.toDouble()) ?: AudioAnalyzer.DEFAULT_MIN_VOLUME.toDouble())

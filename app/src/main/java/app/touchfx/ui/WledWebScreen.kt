@@ -3,7 +3,9 @@ package app.touchfx.ui
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.webkit.WebResourceError
+import android.os.Build
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -40,6 +43,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.touchfx.engine.LightEngine
+
+/**
+ * In Android's WebView the viewport height that `vh`/`vmin` units and media queries use can be 0
+ * (innerHeight is right), so WLED's settings menu (buttons `9vh` tall, text `6vmin`) collapses
+ * to nothing. When that happens, rewrite those units in the page's <style> blocks into pixels of
+ * the real window. From LedFx Mobile 0.3.2.
+ */
+private const val FIX_VIEWPORT_UNITS_JS = """
+(function(){
+  if (window.matchMedia('(min-height:1px)').matches) return;
+  var h = window.innerHeight, w = window.innerWidth, m = Math.min(w, h), M = Math.max(w, h);
+  var unit = {vh: h/100, dvh: h/100, svh: h/100, lvh: h/100, vw: w/100, vmin: m/100, vmax: M/100};
+  var re = /(-?[0-9.]+)(dvh|svh|lvh|vh|vw|vmin|vmax)\b/g;
+  Array.prototype.forEach.call(document.querySelectorAll('style'), function(s){
+    var t = s.textContent.replace(re, function(_, n, u){ return (parseFloat(n) * unit[u]).toFixed(2) + 'px'; });
+    if (t !== s.textContent) s.textContent = t;
+  });
+})();
+"""
 
 /**
  * WLED's own web interface, inside the app. While it's open, streaming to this device is paused
@@ -86,7 +108,7 @@ fun WledWebScreen(deviceId: String, onBack: () -> Unit) {
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.PauseCircle, null, tint = MaterialTheme.colorScheme.secondary)
@@ -112,10 +134,25 @@ fun WledWebScreen(deviceId: String, onBack: () -> Unit) {
                             settings.domStorageEnabled = true
                             settings.loadWithOverviewMode = true
                             settings.useWideViewPort = true
+                            // WLED's settings pages use a fixed-width viewport and tables: Android's
+                            // text autosizing and the system font size distort them, so show them as
+                            // written and let the user pinch to zoom.
+                            settings.layoutAlgorithm = WebSettings.LayoutAlgorithm.NORMAL
+                            settings.textZoom = 100
+                            settings.setSupportZoom(true)
+                            settings.builtInZoomControls = true
+                            settings.displayZoomControls = false
+                            // WLED's pages are dark already; forced darkening can hide their text.
+                            @Suppress("DEPRECATION")
+                            if (Build.VERSION.SDK_INT in 29..32) settings.forceDark = WebSettings.FORCE_DARK_OFF
+                            if (Build.VERSION.SDK_INT >= 33) settings.isAlgorithmicDarkeningAllowed = false
                             setBackgroundColor(0xFF111111.toInt())
                             webViewClient = object : WebViewClient() {
                                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) { loading = true }
-                                override fun onPageFinished(view: WebView?, url: String?) { loading = false }
+                                override fun onPageFinished(view: WebView?, url: String?) {
+                                    loading = false
+                                    view?.evaluateJavascript(FIX_VIEWPORT_UNITS_JS, null)
+                                }
                                 override fun onReceivedError(view: WebView?, request: WebResourceRequest?, err: WebResourceError?) {
                                     if (request?.isForMainFrame == true) {
                                         loading = false

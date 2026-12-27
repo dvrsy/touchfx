@@ -1,9 +1,9 @@
 # TouchFx features
 
-## Effects (70)
+## Effects (105)
 
-All 39 of LedFx's strip effects, its VU Meter and 6 of its matrix effects are ported from LedFx's
-source; 10 effects come from WLED; the rest are TouchFx's own. The
+All 40 of LedFx's strip effects, its VU Meter and 13 of its matrix effects are ported from LedFx's
+source; 37 effects come from WLED; the rest are TouchFx's own. The
 [effect preview](https://dvrsy.github.io/touchfx/effects/) shows them all playing.
 
 | Category | Effects |
@@ -11,17 +11,19 @@ source; 10 effects come from WLED; the rest are TouchFx's own. The
 | Touch (shown first; 1d = strip, 2d = matrix) | Touch Plasma 1d, Paint 1d, Flick 1d, Touch Plasma 2d, Paint 2d, Ink 2d, Lava Lamp 2d, Touch Spotlight 2d |
 | Classic | Energy, Spectrum, Wavelength, Scroll, Scroll+, Power, Magnitude, Pitch Spectrum, Blade Power+, Rain, Strobe, Scan, Scan and Flare, Scan Multi, Spotlight |
 | Beat synced | Bar, Multicolor Bar, BPM Strobe, Segment Chase, Effect Chase |
-| Atmospheric | Fire, Block Reflections, Crawler, Energy 2, Glitch, Lava lamp, Marching, Melt, Melt and Sparkle, Water |
+| Atmospheric | Fire, Block Reflections, Crawler, Energy 2, Glitch, Lava lamp, Marching, Melt, Melt and Sparkle, Water, Twinklefox |
 | Simple | Filter, Hierarchy, VU Meter |
 | Bands | Bands, Bands Matrix, Blocks, Equalizer |
 | No audio | Gradient, Fade, Rainbow, Single Color, Random Flash (random or fixed-rate strobe) |
 | Extras | Ripples, Sparkle, Blend |
 | From WLED | Blink, Blink Rainbow, Bpm, Lightning, Gravfreq, Puddlepeak |
-| Matrix (2D) | Plasma2d, PlasmaWled2d, Concentric, Texter, Equalizer2d, Radial, Matrix test; from WLED: Blobs, Octopus, Soap, Tartan |
+| Matrix (2D) | Plasma2d, PlasmaWled2d, Concentric, Texter, Equalizer2d, Radial, Waterfall, Bleep, Digital Rain, Game of Life, Flame, Noise, Smoke, Matrix test; from WLED: Blobs, Octopus, Soap, Tartan, Black Hole, Colored Bursts, Crazy Bees, Distortion Waves, DNA, DNA Spiral, Drift, Drift Rose, Firenoise, Frizzles, Funky Plank, Ghost Rider, Hiphotic, Julia, Lissajous, Metaballs, Plasma Ball, Polar Lights, Pulser, Rotozoomer, Sindots, Spaceships, Squared Swirl, Sun Radiation, Swirl, Waverly, Waving Cell |
 
+- **Strobe** fires its whole-light flash and its small flashes on a jump in the bass, each beat,
+  any hit or at a steady rate (flashes per second), each chosen on its own.
 - **Settings as in LedFx:** each ported effect has LedFx's options, defaults and ranges, plus blur,
-  mirror, reverse and gradient roll. Each light remembers its settings per effect.
-- **Presets:** 110 from LedFx built in; save your own.
+  mirror, reverse and gradient roll (faster with the bass if you like). Each light remembers its settings per effect.
+- **Presets:** 137 from LedFx built in; save your own.
 - **Colours:** LedFx's 13 gradients, 8 extra palettes, a colour picker. Effects that use their own
   colour (Scan, Filter, Texter, …) switch to the gradient when you pick a palette.
 - **Segment Chase:** lights a group's devices (or parts of a strip) one after another on the beat:
@@ -45,7 +47,9 @@ source; 10 effects come from WLED; the rest are TouchFx's own. The
 - **Blend:** one effect over another (e.g. text over a plasma), like LedFx's Blender: Over (mask),
   Mix, Add, Screen, Multiply, Lighten, Darken, with an amount.
 - **Radial:** wraps a strip effect around a centre (circles, polygons, stars, twist, spin).
-- **Texter:** scrolling text in a built-in pixel font (with German umlauts and €).
+- **Texter:** text in a built-in pixel font (with German umlauts and €) that scrolls either way,
+  turns as a carousel of words, or shows one word at a time that pulses with the bass or fades
+  into the next.
 
 ## Lights, groups and matrices
 
@@ -53,7 +57,8 @@ source; 10 effects come from WLED; the rest are TouchFx's own. The
   the phone. Pixels are sent with DDP; long strips are split across packets.
 - **Only over the local network:** frames go only to devices on a network the phone is directly
   connected to (Wi-Fi, Ethernet, its own hotspot), never over mobile data. Devices that don't
-  answer are marked **Offline** on the Devices and Lights tabs.
+  answer are marked **Offline** on the Devices and Lights tabs; there the Lights tab leaves out their
+  preview, as it does for lights that are switched off.
 - **Lights may come and go:** any light can stop answering at any time without the others
   stuttering. Offline lights get nothing and are checked every 2 seconds; they pick up again by
   themselves within seconds of coming back.
@@ -72,6 +77,7 @@ source; 10 effects come from WLED; the rest are TouchFx's own. The
 - **Scenes** recall the look of several lights in one tap; lights left out aren't changed, unless
   they share LEDs with the scene's lights (then they are switched off, e.g. groups made later).
 - **Hold to play:** a scene that runs only while pressed, then the previous look returns (strobes).
+  Several can be held at once; on a light they share, the last one pressed wins.
 - **Playlists:** scenes played in order or at random, each for its own time; a hold-to-play scene
   pauses the playlist, which then carries on.
 - **XY pad:** drag to change the running effects live, for all lights (Scenes or Lights tab) or one
@@ -83,7 +89,8 @@ source; 10 effects come from WLED; the rest are TouchFx's own. The
   control near it; nothing is saved.
 - **Filters** on the Lights tab (lights / groups) and Scenes tab (normal / hold / playlists).
 - **Effect list** with search and filters (favourites, touch, 1d / 2d, on the beat, music / no
-  music); long-press an effect to star it.
+  music); long-press an effect to star it. It opens at the current effect, and **Previous** /
+  **Next** on the light's screen step through the effects it shows.
 
 ## Audio
 
@@ -91,10 +98,14 @@ source; 10 effects come from WLED; the rest are TouchFx's own. The
   or **tap tempo** with optional simulated sound (a drum pattern from your beat).
 - **Analysis:** 32-band spectrum, bass/mid/high, kick and onset detection, tempo tracking, pitch.
 - **Silence threshold** per source (LedFx's `min_volume`); the tempo pauses in silence.
-- **Sensitivity** for quiet rooms or low phone volume.
+- **Reactivity** (contrast between loud and quiet bands, as LedFx's peak isolation) and an
+  optional **fixed sensitivity** instead of the automatic gain.
 
 ## Everything else
 
 - **Backup and restore** of all devices, lights, groups, scenes, own presets and settings as JSON.
 - **Background mode:** runs as a foreground service with the screen off, with a Stop button.
 - **Look:** dark, mixer-style: blue for active controls, orange for peaks, LED dot meters.
+- **Landscape and tablets:** on a wide screen the tabs move to the left side, light cards sit
+  side by side, a light's screen shows its controls next to its settings, and the XY pad and touch
+  screens put the pad next to their controls.

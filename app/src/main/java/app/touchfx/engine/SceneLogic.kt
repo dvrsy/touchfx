@@ -6,6 +6,14 @@ import app.touchfx.model.SceneAction
 import app.touchfx.model.SceneEntry
 import kotlin.math.abs
 
+/**
+ * Hold-to-play scenes held down at the same time: their ids in the order they were pressed, and
+ * how their lights looked before the first of them changed them.
+ */
+data class HeldScenes(val order: List<String> = emptyList(), val base: Map<String, VirtualConfig> = emptyMap()) {
+    val isEmpty: Boolean get() = order.isEmpty()
+}
+
 /** Scene rules, kept free of Android so they can be unit tested. */
 object SceneLogic {
 
@@ -89,6 +97,35 @@ object SceneLogic {
      */
     fun restore(snapshot: Map<String, VirtualConfig>, lights: List<VirtualConfig>): List<VirtualConfig> =
         lights.map { v -> snapshot[v.id]?.let { old -> v.copy(enabled = old.enabled, settings = old.settings) } ?: v }
+
+    /**
+     * Presses a hold-to-play [scene] while [held] are already down: it goes on top of them (on
+     * lights they share, the last one pressed wins). Lights it changes that no held scene had
+     * touched yet are remembered as they are now. Pressing a scene that is already held changes
+     * nothing.
+     */
+    fun hold(held: HeldScenes, scene: Scene, lights: List<VirtualConfig>): Pair<HeldScenes, List<VirtualConfig>> {
+        if (scene.id in held.order) return held to lights
+        // Lights already remembered keep their state from before the first press.
+        val base = snapshot(scene, lights) + held.base
+        return HeldScenes(held.order + scene.id, base) to apply(scene, lights)
+    }
+
+    /**
+     * Lets go of the held scene [id]: the lights go back to how they were before any hold, then
+     * the scenes still held are applied again in the order they were pressed ([scenes] gives
+     * their current look; deleted ones are skipped). Letting go of the last one restores all.
+     */
+    fun release(
+        held: HeldScenes, id: String, scenes: List<Scene>, lights: List<VirtualConfig>,
+    ): Pair<HeldScenes, List<VirtualConfig>> {
+        if (id !in held.order) return held to lights
+        val order = held.order - id
+        val restored = restore(held.base, lights)
+        if (order.isEmpty()) return HeldScenes() to restored
+        val byId = scenes.associateBy { it.id }
+        return HeldScenes(order, held.base) to order.mapNotNull { byId[it] }.fold(restored) { acc, sc -> apply(sc, acc) }
+    }
 
     /**
      * True if the lights currently look the way [scene] would set them (to highlight it). Also

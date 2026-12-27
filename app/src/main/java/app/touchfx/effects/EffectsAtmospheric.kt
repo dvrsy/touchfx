@@ -26,6 +26,23 @@ internal abstract class HsvEffect : Effect() {
         return frac(timestep / period).toFloat()
     }
 
+    // Sawtooth phases for saw(), and the bass clock they can follow (LedFx lows_clock).
+    private val sawPhases = DoubleArray(4)
+    private val slowLows = ExpFilter(0.1f, 0.1f)
+    private var dt = 0.0
+    private var lowsStep = 0.0
+
+    /**
+     * LedFx sawtooth(): 0..1, looping every 65.536/[pace] seconds, and faster with the bass: at the
+     * loudest bass it runs 1 + [bassPush] times as fast. Each [slot] keeps its own phase and moves
+     * it on every frame, so a change of pace (a setting, or the bass) never makes it jump, however
+     * long the effect has run. Call it once a frame per slot.
+     */
+    protected fun saw(slot: Int, pace: Float, bassPush: Float = 0f): Float {
+        sawPhases[slot] = frac(sawPhases[slot] + (dt + bassPush * lowsStep) * pace / 65.536)
+        return sawPhases[slot].toFloat()
+    }
+
     protected open fun resized() {}
     protected abstract fun renderHsv(ctx: RenderContext)
 
@@ -37,6 +54,8 @@ internal abstract class HsvEffect : Effect() {
         }
         if (start < 0) start = ctx.time
         elapsed = ctx.time - start
+        dt = ctx.dt.toDouble()
+        lowsStep = slowLows.update(ctx.audio.lowsPower(false)) * dt
         renderHsv(ctx)
         for (i in 0 until n) {
             val c = ctx.grad(frac(h[i]))
@@ -110,7 +129,7 @@ internal class Fire : HsvEffect() {
         for (i in 0 until n) {
             h[i] = min(1f, heat[i] * heat[i]) * 0.1f + shift
             s[i] = 1 - (heat[i] - 1) * 2
-            v[i] = heat[i]
+            v[i] = heat[i] * 2 // as LedFx: twice the heat, clipped at 1 (orange with white tips)
         }
     }
 }
@@ -136,21 +155,20 @@ internal class BlockReflections : HsvEffect() {
 }
 
 internal class Crawler : HsvEffect() {
-    private val lows = ExpFilter(0.1f, 0.1f)
-    private var timestep = 0.0
     override fun renderHsv(ctx: RenderContext) {
         val p = ctx.p
         val speed = p.f("speed"); val react = p.f("reactivity")
-        val lp = lows.update(ctx.audio.lowsPower(false))
-        timestep += ctx.dt + lp * react * speed
-        val t1 = time(speed * p.f("sway"), timestep)
-        val t3 = time(speed * p.f("chop") + lp * react)
+        // As LedFx since #2593/#2597: phases that follow the bass clock, and "chop" moves the bands.
+        val push = 62f * react * speed
+        val chopPace = max(1e-6f, speed * p.f("chop"))
+        val t1 = saw(0, speed * p.f("sway"), push)
+        val t2 = saw(1, chopPace, push)
+        val t3 = saw(2, chopPace, react / chopPace)
         val stretch = p.f("stretch")
         for (i in 0 until n) {
-            // (LedFx computes a "chop" term here but discards it, so it's left out.)
             val hh = pmod((i + t3 * n) / n * stretch, stretch / 10) + posOf(i, n) + sin01(t1)
             h[i] = hh; s[i] = 1f
-            v[i] = sin01(hh).pow(2)
+            v[i] = sin01(hh + t2).pow(2)
         }
     }
 }
@@ -210,8 +228,8 @@ internal class LavaLamp : HsvEffect() {
         val lp = lows.update(ctx.audio.lowsPower(false))
         val contrast = 1 - p.f("contrast")
         val speed = p.f("speed")
-        val t1 = time(speed * max(1f, 1 + lp * 0.004f))
-        val t2 = time(speed * 2 * max(1f, 1 + lp * 0.007f))
+        val t1 = saw(0, speed, bassPush = 0.004f)
+        val t2 = saw(1, speed * 2, bassPush = 0.007f)
         for (i in 0 until n) {
             val il = posOf(i, n)
             var w1 = sin01(t1 + il)
@@ -365,6 +383,61 @@ internal class Water : HsvEffect() {
             val vv = (c[i] + shift) / (1 + shift)
             s[i] = (2f - (vv + shift)).coerceIn(0f, 1f)
             v[i] = vv.coerceIn(0f, 1f)
+        }
+    }
+}
+
+/**
+ * LedFx Twinklefox (after Mark Kriegsman's TwinkleFOX for FastLED and WLED's twinklefox_base):
+ * each LED has its own phase. From 0 to 1 it is lit, brightest at `phase_peak` (0.33 is
+ * TwinkleFox, 0 TwinkleCat); past 1 it is dark until 1/`density`, then starts again with a new
+ * random hue and speed. Sound speeds the phases up and shortens the dark part.
+ */
+internal class Twinklefox : HsvEffect() {
+    private var phase = FloatArray(0)
+    private var hue = FloatArray(0)
+    private var speedMod = FloatArray(0)
+    private var cycle = 1f
+    private val power = ExpFilter(0.05f, 0.2f)
+
+    private fun randomSpeed() = 1f + 2f * FxRandom.source.nextFloat()
+
+    override fun resized() {
+        phase = FloatArray(n) { FxRandom.source.nextFloat() * cycle }
+        hue = FloatArray(n) { FxRandom.source.nextFloat() }
+        speedMod = FloatArray(n) { randomSpeed() }
+    }
+
+    override fun renderHsv(ctx: RenderContext) {
+        val p = ctx.p
+        val newCycle = 1f / p.f("density").coerceAtLeast(0.00001f)
+        if (newCycle != cycle) {
+            // Every LED stays as far through its cycle as it was.
+            for (i in 0 until n) phase[i] *= newCycle / cycle
+            cycle = newCycle
+        }
+        val twinkleSeconds = 0.256f * 2f.pow(7 - 6 * p.f("speed"))
+        val speedBoost = (2f.pow(7 * p.f("speed_reactivity")) - 1) / 2
+        val pw = power.update(ctx.audio.power(p.s("frequency_range")))
+        val elapsed = ctx.dt * (1 + pw * speedBoost)
+        val darkPhase = (cycle - 1) * (1 - p.f("density_reactivity") * pw)
+        val full = 1 + darkPhase
+        val peak = p.f("phase_peak")
+        for (i in 0 until n) {
+            val step = speedMod[i] * elapsed / twinkleSeconds
+            phase[i] += step
+            if (phase[i] > full) {
+                phase[i] = min(phase[i] - full, step) % full
+                hue[i] = FxRandom.source.nextFloat()
+                speedMod[i] = randomSpeed()
+            }
+            val ph = phase[i]
+            h[i] = hue[i]; s[i] = 1f
+            v[i] = when {
+                ph >= 1f -> 0f
+                ph <= peak -> if (peak <= 0f) 1f else ph / peak
+                else -> if (peak >= 1f) 1f else (1 - ph) / (1 - peak)
+            }
         }
     }
 }

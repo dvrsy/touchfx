@@ -2,7 +2,76 @@
 
 ## Unreleased
 
-- **Effect preview online:** a web page plays all 70 effects on a simulated strip or matrix, made
+- **Click through effects:** **Previous** and **Next** below a light's effect switch straight to
+  the effect before or after it, in the order of the effect list and keeping its filter chips
+  (such as Favourites). The effect list now opens where the current effect is, not at the top.
+- **Several hold-to-play scenes at once:** hold two or more with several fingers, for example
+  two strobes on different lights. Where they share a light the last one pressed shows, and
+  letting go of it brings back the one underneath; after the last one, everything is as before.
+  Before, pressing a second one let go of the first.
+- **Landscape:** turned sideways (and on tablets), the tabs move to a rail on the left, light
+  cards sit side by side, a light's screen shows preview and effect next to its settings, and the
+  XY pad and touch screens put the pad beside their controls. Buttons no longer end up under the
+  system's navigation buttons or the camera cutout.
+- **Smaller light cards:** on the Lights tab, a light's effect and colours are now a line under
+  its name (with a dot showing the palette) instead of two large buttons that only opened the
+  light. Effects that use their own colours show just the effect. Lights that are switched off
+  or offline leave out their preview, so the cards are shorter still.
+- **The Lights and Scenes tabs stay where you were:** coming back from a light's screen (or
+  another tab) no longer jumps to the top.
+- **Compact scene tiles:** each scene is now one line, with a dot in the colours of its lights,
+  its name, a hand for hold-to-play and a tick on the active scene, instead of a stack of colour
+  bars and a "3 lights · 7 off" line. Many more scenes fit on the screen, also in landscape.
+- **Crawler and Lava lamp stay smooth however long they run.** The bass changed their speed in a
+  way that made the picture jump further the longer TouchFx had run; after an hour Crawler was
+  noise. Crawler's **Chop** now also does what it says: the bright bands move over all the
+  colours, so Crawler looks more colourful than before (as in LedFx).
+- **WLED's own page in the app:** its settings menu no longer collapses to nothing on some
+  phones, settings pages keep their layout whatever the system font size (pinch to zoom), the
+  phone's dark mode no longer hides text, and the keyboard no longer covers the field you type in.
+  Thanks to LedFx Mobile, where these fixes come from.
+- **Audio: Reactivity instead of Sensitivity.** The old Sensitivity slider did little, because
+  the automatic gain undid it. **Reactivity** now sets how far loud bands stand out from quiet ones,
+  the way LedFx does (its middle is LedFx's default), so effects show more contrast than before.
+  New **Fixed sensitivity** switch: a set level instead of the automatic gain, so background noise
+  isn't raised to full. Energy's bars are no longer stretched 1.6 times (they filled the strip
+  too easily). Thanks to LedFx Mobile 0.4.4, where this comes from.
+- **Effect fixes from LedFx:** **Fire** is orange with white tips and brighter, as in LedFx (it
+  was drawn at half its brightness). **Equalizer2d** is dark in silence (its bottom row stayed lit)
+  and its bars are as tall as their volume, no longer one row taller. **Concentric** with a
+  Gradient scale below 1 repeats its rings instead of showing one colour. **Scan Multi** without
+  Bounce goes on where a round ends instead of jumping back to the start. **Bands, Bands Matrix
+  and Equalizer** show levels on lights with only a few LEDs: the LED at the end of a band is as
+  bright as the band reaches into it.
+- **New settings from LedFx:** **Faster roll with bass** on every music effect with a gradient
+  roll: while the bass is loud the colours roll up to 1 + this many times as fast (needs Gradient
+  roll above 0). **Bar: Swap the two halves**, so two Bars started together move against each
+  other. On lights with fewer than 50 LEDs, gradient roll is now as slow as on one with 50, so it
+  doesn't flicker through the colours.
+- **Strobe does it all:** choose what fires its large flash and its small white flashes, each on
+  its own: **Jump in the bass** (as before), **Each beat**, **Any hit** or **Steady rate**, with
+  the flashes per second. So a steady strobe in the palette's colours no longer needs Random
+  Flash, which keeps its own Fixed rate as before. LedFx's presets with kick, snare or hi-hat
+  triggers use the nearest TouchFx hears.
+- **Texter animations:** besides scrolling (now also left to right) the text can be a
+  **Carousel** (the words on a turning ring, the front one largest), **Pulse** (one word at a time,
+  growing with the bass) or **Fade** (one word at a time, fading into the next), as in LedFx.
+  **Turn of each word** sets how long each word has.
+- **New effects from LedFx:** **Twinklefox** (strip: LEDs twinkle in random colours, more and
+  faster with the bass; 4 presets), **Waterfall** (matrix: the sound from bass to treble falling
+  down as time passes; 4 presets) and **Bleep** (matrix: a scrolling graph of the bass, as points,
+  lines or filled; 1 preset).
+- **Five more matrix effects from LedFx:** **Digital Rain** (falling lines of code, faster with
+  the music; 5 presets), **Game of Life** (Conway's cells, stepping faster with the sound, new
+  shapes on each kick; starts again when it dies or repeats), **Flame** (flames in three colours
+  for bass, mids and highs; 6 presets), **Noise** (soft drifting clouds of colour that zoom with
+  the bass; 3 presets) and **Smoke** (the same with finer, smoky detail; 4 presets).
+- **27 matrix effects from WLED:** Black Hole, Colored Bursts, Crazy Bees, Distortion Waves, DNA,
+  DNA Spiral, Drift, Drift Rose, Firenoise, Frizzles, Ghost Rider, Hiphotic, Julia, Lissajous,
+  Metaballs, Plasma Ball, Polar Lights, Pulser, Rotozoomer, Sindots, Spaceships, Squared Swirl,
+  Sun Radiation and Waving Cell, and the sound-reactive Swirl, Waverly and Funky Plank, with
+  WLED's sliders and options. **Blobs** now follows Palette shift on the XY pad.
+- **Effect preview online:** a web page plays all 105 effects on a simulated strip or matrix, made
   from the app's own effect code: <https://dvrsy.github.io/touchfx/effects/>. The documentation
   is now a website too, at <https://dvrsy.github.io/touchfx/>.
 

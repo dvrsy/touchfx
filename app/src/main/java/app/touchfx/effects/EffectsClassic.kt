@@ -1,5 +1,6 @@
 package app.touchfx.effects
 
+import app.touchfx.audio.AudioFrame
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.max
@@ -32,7 +33,7 @@ internal class Energy : Effect() {
         val additive = p.s("mixing_mode") == "additive"
         target.clear()
         for (k in 0..2) {
-            val idx = (mult * n * m[k] * 1.6f).toInt()
+            val idx = (mult * n * m[k]).toInt()
             target.fill(0, idx, colors[k], additive = additive && k > 0)
         }
         val sens = p.f("sensitivity")
@@ -248,7 +249,32 @@ internal class Rain : Effect() {
     }
 }
 
+/**
+ * LedFx's Strobe: a large flash of the whole light in the gradient's colour and small white
+ * flashes on part of it. What fires each is a choice (LedFx #2255) plus TouchFx's steady rate,
+ * so this is the one strobe that can follow the bass, the beat, hits or a clock.
+ */
 internal class RealStrobe : Effect() {
+    companion object {
+        val TRIGGERS = listOf("volume beat", "tempo beat", "onset", "fixed rate")
+        val TRIGGER_LABELS = mapOf(
+            "volume beat" to "Jump in the bass", "tempo beat" to "Each beat", "onset" to "Any hit",
+            "fixed rate" to "Steady rate",
+        )
+
+        /**
+         * Whether [trigger] fires on this frame. LedFx's drum triggers, which TouchFx can't hear
+         * apart, count as their nearest: a kick as a jump in the bass, a snare or hi-hat as a hit.
+         */
+        fun fires(trigger: String, a: AudioFrame, steady: Boolean): Boolean = when (trigger) {
+            "tempo beat" -> a.tempoBeat
+            "onset", "snare", "hi-hat" -> a.onset
+            "fixed rate" -> steady
+            else -> a.beat // "volume beat", "kick", "kick (filtered)"
+        }
+    }
+
+    private var nextSteady = Double.NaN
     private var bass = FloatPixels(0)
     private var strobe = FloatPixels(0)
     private var colorIdx = 0f
@@ -267,10 +293,23 @@ internal class RealStrobe : Effect() {
             lastShift = now
         }
         val bassDecay = p.f("bass_strobe_decay_rate")
-        if (ctx.audio.beat && now - lastBass > 0.2 && bassDecay > 0f) {
+        val bassTrigger = p.s("bass_strobe_trigger"); val smallTrigger = p.s("strobe_trigger")
+        // The steady clock: a fixed grid of flashes; after a pause it starts again from now.
+        var steady = false
+        if (bassTrigger == "fixed rate" || smallTrigger == "fixed rate") {
+            val period = 1.0 / p.f("strobe_rate").coerceIn(0.5f, 25f)
+            if (nextSteady.isNaN() || nextSteady - now > period) nextSteady = now
+            if (now >= nextSteady) {
+                steady = true
+                nextSteady += period
+                if (nextSteady <= now) nextSteady = now + period
+            }
+        } else nextSteady = Double.NaN
+        val steadyBass = bassTrigger == "fixed rate"
+        if (fires(bassTrigger, ctx.audio, steady) && (steadyBass || now - lastBass > 0.2) && bassDecay > 0f) {
             bass.fill(0, n, bassColor); lastBass = now
         }
-        if (ctx.audio.onset) {
+        if (fires(smallTrigger, ctx.audio, steady)) {
             val w = min(p.i("strobe_width"), n)
             val pos = if (n - w <= 0) 0 else FxRandom.source.nextInt(n - w)
             strobe.fill(pos, pos + w, p.color("strobe_color"))
@@ -377,7 +416,7 @@ internal class ScanMulti : Effect() {
                 if (pos[k] > n - widthPx) { returning[k] = true; pos[k] = (n - widthPx).toFloat() }
                 if (pos[k] < 0) { returning[k] = false; pos[k] = 0f }
             } else {
-                if (pos[k] > n) pos[k] = 0f
+                if (pos[k] > n) pos[k] %= n.toFloat() // go on where the round left off (LedFx #2871)
                 if (pos[k] < 0) returning[k] = false
             }
             var c = if (p.b("use_grad")) ctx.gradWrap(pos[k] / n) else colors[k]
@@ -472,13 +511,15 @@ internal class Bar : Effect() {
         val barLen = 0.3f
         var start = 0f
         var end = 1f
+        // Invert draws the other beat of the movement, so two Bars run against each other.
+        val shown = if (p.b("invert")) 1 - phase else phase
         when (p.s("mode")) {
-            "wipe" -> if (phase == 0) end = x else start = x
+            "wipe" -> if (shown == 0) end = x else start = x
             "bounce" -> {
                 x *= (1 - barLen)
-                if (phase == 0) { start = x; end = x + barLen } else { end = 1 - x; start = 1 - (x + barLen) }
+                if (shown == 0) { start = x; end = x + barLen } else { end = 1 - x; start = 1 - (x + barLen) }
             }
-            "in-out" -> if (phase == 0) end = x else end = 1 - x
+            "in-out" -> if (shown == 0) end = x else end = 1 - x
         }
         var color = ctx.gradWrap(colorIdx)
         val skip = p.s("beat_skip")

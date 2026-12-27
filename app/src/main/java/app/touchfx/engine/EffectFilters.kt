@@ -58,6 +58,25 @@ object EffectFilters {
             filter(all, withTag, favourites, query).size
         }
 
+    /** The picker's order: group by group (as EffectCategory lists them), catalogue order inside a group. */
+    fun pickerOrder(all: List<EffectInfo>): List<EffectInfo> = all.sortedBy { it.category.ordinal }
+
+    /**
+     * The effect [delta] (+1 next, -1 previous) steps from [current] among [shown], which is in
+     * [order]'s order; it wraps around at the ends. If [current] isn't among [shown] (the filters
+     * hide it), the step goes to the nearest shown effect after or before it in [order]. Null when
+     * nothing is shown.
+     */
+    fun step(order: List<EffectInfo>, shown: List<EffectInfo>, current: String, delta: Int): EffectInfo? {
+        if (shown.isEmpty()) return null
+        val at = shown.indexOfFirst { it.id == current }
+        if (at >= 0) return shown[Math.floorMod(at + delta, shown.size)]
+        val pos = order.indexOfFirst { it.id == current }
+        val rank = shown.associateWith { e -> order.indexOf(e) }
+        return if (delta > 0) shown.firstOrNull { rank.getValue(it) > pos } ?: shown.first()
+        else shown.lastOrNull { rank.getValue(it) < pos } ?: shown.last()
+    }
+
     /** Adds [id] to [favourites], or takes it out if it is there. */
     fun toggleFavourite(favourites: Set<String>, id: String): Set<String> =
         if (id in favourites) favourites - id else favourites + id

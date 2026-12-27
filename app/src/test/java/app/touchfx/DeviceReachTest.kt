@@ -65,6 +65,20 @@ class DeviceReachTest {
     }
 
     @Test
+    fun previewShowsOnlyForALightThatIsOnAndReachable() {
+        val on = DeviceStatus.ONLINE; val off = DeviceStatus.OFFLINE; val away = DeviceStatus.NOT_LOCAL
+        assertTrue(DeviceReach.showsPreview(true, listOf(on)))
+        assertTrue("not checked yet, or an on-screen preview", DeviceReach.showsPreview(true, listOf(null)))
+        assertTrue(DeviceReach.showsPreview(true, listOf(DeviceStatus.UNKNOWN)))
+        assertTrue("a group with one device still answering", DeviceReach.showsPreview(true, listOf(off, on)))
+        assertTrue(DeviceReach.showsPreview(true, emptyList()))
+        assertFalse(DeviceReach.showsPreview(true, listOf(off)))
+        assertFalse(DeviceReach.showsPreview(true, listOf(off, away)))
+        assertFalse("switched off", DeviceReach.showsPreview(false, listOf(on)))
+        assertFalse(DeviceReach.showsPreview(false, emptyList()))
+    }
+
+    @Test
     fun lightWarnings() {
         val on = DeviceStatus.ONLINE; val off = DeviceStatus.OFFLINE; val away = DeviceStatus.NOT_LOCAL
         assertNull(DeviceReach.lightWarning(emptyList()))

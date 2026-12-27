@@ -1,5 +1,7 @@
 package app.touchfx.ui
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.ColumnScope
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -97,10 +99,8 @@ fun XyPadScreen(onDismiss: () -> Unit, lightId: String? = null) {
                 )
             },
         ) { padding ->
-            Column(
-                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+            // Portrait: controls, a square pad, then the rest. Wide: the pad fills the left side.
+            val controls: @Composable ColumnScope.() -> Unit = {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     AxisPicker("X ↔", xUsed, available, running.size, Modifier.weight(1f)) { xTarget = it; prefs.edit().putString("pad.x", it.name).apply() }
                     AxisPicker("Y ↕", yUsed, available, running.size, Modifier.weight(1f)) { yTarget = it; prefs.edit().putString("pad.y", it.name).apply() }
@@ -118,13 +118,12 @@ fun XyPadScreen(onDismiss: () -> Unit, lightId: String? = null) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-
+            }
+            val padArea: @Composable (Modifier) -> Unit = { padSize ->
                 val grid = MaterialTheme.colorScheme.outlineVariant
                 val cross = MaterialTheme.colorScheme.outline
                 Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f)
+                    padSize
                         .clip(RoundedCornerShape(6.dp))
                         .background(TouchColors.well)
                         .pointerInput(hold) {
@@ -170,7 +169,8 @@ fun XyPadScreen(onDismiss: () -> Unit, lightId: String? = null) {
                         modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
                     )
                 }
-
+            }
+            val more: @Composable ColumnScope.() -> Unit = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Hold position", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     Switch(checked = hold, onCheckedChange = { on -> hold = on; if (!on) { pos = null; push() } })
@@ -190,6 +190,27 @@ fun XyPadScreen(onDismiss: () -> Unit, lightId: String? = null) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            if (isWide()) {
+                Row(
+                    Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).padding(bottom = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    padArea(Modifier.weight(0.6f).fillMaxHeight())
+                    Column(
+                        Modifier.weight(0.4f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) { controls(); more() }
+                }
+            } else {
+                Column(
+                    Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    controls()
+                    padArea(Modifier.fillMaxWidth().aspectRatio(1f))
+                    more()
+                }
             }
         }
     }

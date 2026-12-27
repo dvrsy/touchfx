@@ -95,6 +95,40 @@ private fun split(n: Int, k: Int): List<IntRange> {
     }
 }
 
+/**
+ * Bands with fewer than this many LEDs each light the LED at a band's end as far as the band
+ * covers it, so a light of a few LEDs still shows levels (LedFx #2958, `few_leds.py`).
+ */
+private const val FEW_LEDS = 8
+
+private fun hasFewLeds(n: Int, bands: Int) = n < bands * FEW_LEDS
+
+/** How much of LED [j] (0..1) a band of [w] LEDs covers at [level] (0..1), as LedFx's covered(). */
+private fun coveredShare(j: Int, w: Int, level: Float, align: String): Float {
+    fun overlap(start: Float, end: Float) = max(0f, min(j + 1f, end) - max(j.toFloat(), start))
+    val len = level.coerceIn(0f, 1f) * w
+    return when (align) {
+        "right" -> overlap(w - len, w.toFloat())
+        "center" -> overlap((w - len) / 2, (w + len) / 2)
+        "invert" -> overlap(0f, len / 2) + overlap(w - len / 2, w.toFloat())
+        else -> overlap(0f, len)
+    }
+}
+
+/**
+ * The band levels: the loudest (or with [mean], the average) of each of [k] parts of the
+ * melbank. On few LEDs the melbank is read at its full size, so a band still hears its range.
+ */
+private fun bandLevels(ctx: RenderContext, r: FloatArray, n: Int, k: Int, mean: Boolean = false): FloatArray {
+    val size = if (hasFewLeds(n, k)) max(n, ctx.audio.bands.size) else n
+    val buf = if (r.size == size) r else FloatArray(size)
+    ctx.audio.melbank(buf)
+    return split(size, k).map { range ->
+        if (mean) range.sumOf { buf[it].coerceIn(0f, 1f).toDouble() }.toFloat() / max(1, range.count())
+        else range.maxOf { buf[it].coerceIn(0f, 1f) }
+    }.toFloatArray()
+}
+
 /** Index inside a band of [w] LEDs that is lit for fill length [vol], honouring LedFx "align". */
 private fun alignedLit(j: Int, w: Int, vol: Int, align: String): Boolean = when (align) {
     "right" -> j >= w - vol
@@ -108,16 +142,19 @@ internal class Bands : Effect() {
     override fun render(ctx: RenderContext, out: IntArray) {
         val n = out.size
         if (r.size != n) r = FloatArray(n)
-        ctx.audio.melbank(r)
         val k = min(ctx.p.i("band_count"), n)
         val align = ctx.p.s("align")
+        val levels = bandLevels(ctx, r, n, k)
+        val few = hasFewLeds(n, k)
         split(n, k).forEachIndexed { b, range ->
             val w = range.count()
-            var mx = 0f
-            for (i in range) mx = max(mx, r[i].coerceIn(0f, 1f))
-            val vol = (mx * w).toInt()
+            val vol = (levels[b] * w).toInt()
             val color = ctx.grad(b.toFloat() / k)
-            for ((j, i) in range.withIndex()) out[i] = if (vol > 0 && alignedLit(j, w, vol, align)) color else 0
+            for ((j, i) in range.withIndex()) out[i] = when {
+                few -> Rgb.scale(color, coveredShare(j, w, levels[b], align))
+                vol > 0 && alignedLit(j, w, vol, align) -> color
+                else -> 0
+            }
         }
     }
 }
@@ -127,22 +164,25 @@ internal class BandsMatrix : Effect() {
     override fun render(ctx: RenderContext, out: IntArray) {
         val n = out.size
         if (r.size != n) r = FloatArray(n)
-        ctx.audio.melbank(r)
         val p = ctx.p
         val k = min(p.i("band_count"), n)
         val flipGrad = p.b("flip_gradient")
         val ranges = split(n, k)
-        val values = ranges.map { range -> range.maxOf { r[it].coerceIn(0f, 1f) } }
+        val values = bandLevels(ctx, r, n, k).toList()
         val order = if (p.b("flip_horizontal")) values.reversed() else values
+        val few = hasFewLeds(n, k)
         ranges.forEachIndexed { b, range ->
             val w = range.count()
             val vol = (order[b] * w).toInt()
             for ((j, i) in range.withIndex()) {
                 val jj = if (b and 1 == 1) w - 1 - j else j
-                out[i] = if (jj < vol) {
-                    val g = jj.toFloat() / w
-                    ctx.grad(if (flipGrad) 1 - g else g)
-                } else 0
+                val g = jj.toFloat() / w
+                val c = ctx.grad(if (flipGrad) 1 - g else g)
+                out[i] = when {
+                    few -> Rgb.scale(c, coveredShare(jj, w, order[b], "left"))
+                    jj < vol -> c
+                    else -> 0
+                }
             }
         }
     }
@@ -169,16 +209,19 @@ internal class Equalizer : Effect() {
     override fun render(ctx: RenderContext, out: IntArray) {
         val n = out.size
         if (r.size != n) r = FloatArray(n)
-        ctx.audio.melbank(r)
         val k = min(ctx.p.i("gradient_repeat"), n)
         val align = ctx.p.s("align")
-        split(n, k).forEach { range ->
+        val levels = bandLevels(ctx, r, n, k, mean = true)
+        val few = hasFewLeds(n, k)
+        split(n, k).forEachIndexed { b, range ->
             val w = range.count()
-            var sum = 0f
-            for (i in range) sum += r[i].coerceIn(0f, 1f)
-            val vol = (sum / w * w).toInt()
+            val vol = (levels[b] * w).toInt()
             for ((j, i) in range.withIndex()) {
-                out[i] = if (vol > 0 && alignedLit(j, w, vol, align)) ctx.grad(posOf(i, n)) else 0
+                out[i] = when {
+                    few -> Rgb.scale(ctx.grad(posOf(i, n)), coveredShare(j, w, levels[b], align))
+                    vol > 0 && alignedLit(j, w, vol, align) -> ctx.grad(posOf(i, n))
+                    else -> 0
+                }
             }
         }
     }

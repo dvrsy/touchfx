@@ -67,10 +67,19 @@ object XyPad {
             "fade" to m("speed"), "rainbow" to m("speed"), "random_flash" to m("strobe_rate"), "ripples" to m("speed"),
             "wled_blink" to m("speed"), "wled_blink_rainbow" to m("speed"), "wled_bpm" to m("speed"),
             "wled_lightning" to m("speed"), "wled_blobs" to m("speed"), "wled_octopus" to m("speed"), "wled_soap" to m("speed"),
+            "wled_colored_bursts" to m("speed"), "wled_dna" to m("speed"), "wled_dna_spiral" to m("speed"),
+            "wled_drift" to m("speed"), "wled_hiphotic" to inv("custom3"), "wled_lissajous" to m("custom3"),
+            "wled_metaballs" to m("speed"), "wled_plasma_ball" to m("speed"), "wled_polar_lights" to m("speed"),
+            "wled_pulser" to m("speed"), "wled_sindots" to m("speed"), "wled_crazy_bees" to m("speed"),
+            "wled_rotozoomer" to m("speed"), "wled_distortion_waves" to m("speed"), "wled_waving_cell" to m("speed"),
+            "wled_swirl" to m("speed"), "wled_funky_plank" to m("speed"),
             "plasmawled" to inv("speed"), "concentric" to m("idle_speed"), "texter2d" to m("speed_option_1"),
             "equalizer2d" to m("spin_multiplier"), "radial" to m("spin"), "touch_plasma2d" to m("speed"),
             "touch_plasma" to m("speed"), "touch_lava2d" to m("speed"), "touch_ink2d" to m("current"),
             "touch_flick" to m("speed"),
+            "twinklefox" to m("speed"), "waterfall2d" to inv("drop_secs"), "bleep" to inv("scroll_time"),
+            "digitalrain2d" to inv("run_seconds"), "game_of_life" to m("base_game_speed"), "flame2d" to m("velocity"),
+            "noise2d" to m("speed"), "smoke2d" to m("speed"),
         ),
         PadTarget.SIZE to mapOf(
             "scan" to m("scan_width"), "scan_and_flare" to m("scan_width"), "scan_multi" to m("scan_width"),
@@ -84,6 +93,8 @@ object XyPad {
             "touch_plasma" to inv("density"), "touch_paint" to m("brush_size"), "touch_paint2d" to m("brush_size"),
             "touch_ink2d" to m("brush_size"), "touch_lava2d" to m("blob_size"), "touch_spotlight2d" to m("radius"),
             "touch_flick" to m("tail"),
+            "bleep" to m("size"),
+            "digitalrain2d" to m("width"), "noise2d" to inv("zoom"), "smoke2d" to inv("zoom"),
         ),
         PadTarget.INTENSITY to mapOf(
             "energy" to m("sensitivity"), "blade_power_plus" to m("multiplier"),
@@ -98,6 +109,9 @@ object XyPad {
             "touch_plasma2d" to m("music"), "touch_plasma" to m("music"), "touch_paint" to m("music"),
             "touch_paint2d" to m("music"), "touch_ink2d" to m("push"), "touch_lava2d" to m("music"),
             "touch_spotlight2d" to m("background"),
+            "twinklefox" to m("density_reactivity"),
+            "digitalrain2d" to m("multiplier"), "flame2d" to m("intensity"), "noise2d" to m("multiplier"),
+            "smoke2d" to m("multiplier"),
         ),
     )
 
@@ -107,7 +121,7 @@ object XyPad {
             listOf("bar", "multiBar", "strobe", "segment_chase", "effect_chase").associateWith { Timing.BEAT } +
             listOf(
                 "energy", "spectrum", "wavelength", "magnitude", "pitchSpectrum", "blade_power_plus", "power", "rain",
-                "sparkle", "hierarchy", "vumeter", "bands", "bands_matrix", "blocks", "equalizer", "equalizer2d", "matrix_test",
+                "sparkle", "vumeter", "bands", "bands_matrix", "blocks", "equalizer", "equalizer2d", "matrix_test",
                 "touch_paint", "touch_paint2d",
             ).associateWith { Timing.NONE }
 
@@ -116,7 +130,8 @@ object XyPad {
     /** Effects that ignore Palette shift: they don't draw from the palette by position. */
     val NO_PALETTE_SHIFT = setOf(
         "energy", "spectrum", "scroll", "scroll_plus", "rain", "hierarchy", "vumeter", "rainbow", "singleColor",
-        "random_flash", "wled_blobs", "matrix_test",
+        "random_flash", "matrix_test", "game_of_life", "flame2d", "wled_firenoise", "wled_sun_radiation",
+        "wled_funky_plank",
     )
 
     /**

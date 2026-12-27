@@ -69,12 +69,12 @@ touch screen writes it into the `canvas` setting.
 |---|---|
 | `audio/` | Capture (mic, playback capture), FFT, `AudioAnalyzer` (bands, silence gate, kicks, tempo grid, tap tempo, simulated sound) |
 | `effects/Effects.kt` | The effect catalogue: id, name, category, settings for each effect |
-| `effects/` | Implementations: LedFx 1D ports (`EffectsClassic/Atmospheric/More.kt`), 2D (`Effects2D.kt`, `EffectsLedFx2D.kt`), WLED (`Wled.kt`), `SegmentChase.kt` (with `Pattern.kt`, its drum-machine pattern), effects played by touch (`TouchInput.kt`: fingers, recorded loops via `PlasmaPath.kt`, finger tracking; `TouchPlasma.kt`, `Paint.kt`, `Ink.kt`, `LavaLamp2d.kt`, `TouchSpotlight.kt`, `Flick.kt`), `EffectChase.kt`, `Blend.kt`, `ChildEffects.kt`, `PixelFont.kt`, palettes, presets |
+| `effects/` | Implementations: LedFx 1D ports (`EffectsClassic/Atmospheric/More.kt`), 2D (`Effects2D.kt`, `EffectsLedFx2D.kt`, `EffectsLedFxMatrix.kt` with `FastNoise.kt` for Noise and Smoke, `Texter.kt`), WLED (`Wled.kt`), `SegmentChase.kt` (with `Pattern.kt`, its drum-machine pattern), effects played by touch (`TouchInput.kt`: fingers, recorded loops via `PlasmaPath.kt`, finger tracking; `TouchPlasma.kt`, `Paint.kt`, `Ink.kt`, `LavaLamp2d.kt`, `TouchSpotlight.kt`, `Flick.kt`), `EffectChase.kt`, `Blend.kt`, `ChildEffects.kt`, `PixelFont.kt`, palettes, presets |
 | `engine/` | `LightEngine` plus pure, unit-tested logic: `VirtualLogic`, `PixelMapper`, `SceneLogic`, `PlaylistLogic`, `XyPad`, `EffectClock` (the pad's Overall speed per effect), `BeatClock` (steady beat position for recorded loops), `ViewFilters`, `EffectFilters` (the effect list's chips and search), `DeviceReach` (which devices get frames, offline warnings), `AudioSync` (WLED Audio Sync packets), `Backup` |
 | `model/` | `DeviceConfig`, `VirtualConfig`, `Segment`, `EffectSettings`, `Scene`, `Playlist` |
 | `net/` | DDP and Audio Sync senders (`UdpChannels`: one non-blocking socket per device), WLED discovery (mDNS) and JSON API, `DeviceMonitor` (addresses, reachability) |
 | `service/` | Foreground service, phone-audio consent screen |
-| `ui/` | Jetpack Compose: Lights, Scenes, Audio, Devices tabs; light, group, playlist and XY pad screens; theme |
+| `ui/` | Jetpack Compose: Lights, Scenes, Audio, Devices tabs; light, group, playlist and XY pad screens; theme. Wide screens (`isWide()`, 600 dp and more, in `Components.kt`) get a navigation rail and side-by-side panes (`TwoPane`) |
 
 ## Adding an effect
 

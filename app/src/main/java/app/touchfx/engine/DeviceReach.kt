@@ -76,6 +76,14 @@ object DeviceReach {
     }
 
     /**
+     * True if the Lights tab shows a light's live preview: it is switched on ([enabled]) and at
+     * least one of its devices, with [statuses] (one per device; null = not checked, as for an
+     * on-screen preview), gets frames. Otherwise the preview would only be an empty grid.
+     */
+    fun showsPreview(enabled: Boolean, statuses: List<DeviceStatus?>): Boolean =
+        enabled && (statuses.isEmpty() || statuses.any { it == null || getsFrames(it) })
+
+    /**
      * The warning for a light whose WLED devices have [statuses] (one per device), or null when
      * all is well or not yet known.
      */

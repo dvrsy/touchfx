@@ -1,5 +1,7 @@
 package app.touchfx.ui
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.border
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.OpenWith
@@ -38,6 +40,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,7 +80,7 @@ import app.touchfx.model.SceneAction
 
 /** Scenes tab: tap a scene to recall the saved look of several lights at once. */
 @Composable
-fun ScenesScreen(padding: PaddingValues) {
+fun ScenesScreen(padding: PaddingValues, listState: LazyGridState) {
     val scenes by LightEngine.scenes.collectAsStateWithLifecycle()
     val lights by LightEngine.virtuals.collectAsStateWithLifecycle()
     var renaming by remember { mutableStateOf<Scene?>(null) }
@@ -112,6 +115,7 @@ fun ScenesScreen(padding: PaddingValues) {
     } else {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(160.dp),
+            state = listState,
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -174,7 +178,7 @@ fun ScenesScreen(padding: PaddingValues) {
                     active = SceneLogic.matches(scene, lights),
                     onActivate = { LightEngine.activateScene(scene.id) },
                     onHold = { LightEngine.holdScene(scene.id) },
-                    onRelease = { LightEngine.releaseHeldScene() },
+                    onRelease = { LightEngine.releaseHeldScene(scene.id) },
                     onToggleMomentary = { LightEngine.setSceneMomentary(scene.id, !scene.momentary) },
                     onRename = { renaming = scene },
                     onUpdate = { updating = scene },
@@ -264,7 +268,6 @@ private fun SceneCard(
     val existing = lights.mapTo(HashSet()) { it.id }
     val entries = scene.entries.filterKeys { it in existing }
     val on = entries.values.filter { it.action == SceneAction.ACTIVATE }
-    val off = entries.values.count { it.action == SceneAction.STOP }
 
     Card(
         modifier = Modifier
@@ -297,67 +300,58 @@ private fun SceneCard(
             },
         ),
     ) {
-        Column(Modifier.padding(start = 12.dp, top = 4.dp, bottom = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (scene.momentary) {
-                    Icon(
-                        Icons.Rounded.TouchApp, "Hold to play",
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.size(4.dp))
-                } else if (active) {
-                    Icon(
-                        Icons.Rounded.CheckCircle, "Active",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp).padding(end = 2.dp),
-                    )
-                    Spacer(Modifier.size(4.dp))
-                }
-                Text(
-                    scene.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+        // One line: a dot with the colours of all the lights it turns on, the name, then the
+        // hold-to-play hand or the check of the active scene, and the menu.
+        Row(
+            Modifier.heightIn(min = 48.dp).padding(start = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val all = on.flatMap { Palettes.resolve(it.paletteId ?: "rainbow", it.customGradient).previewColors }
+            // At most 6 colours, picked evenly, so several palettes still read as one smooth dot.
+            val colours = if (all.size <= 6) all else List(6) { all[it * (all.size - 1) / 5] }
+            if (colours.isEmpty()) {
+                Box(
+                    Modifier.size(18.dp).clip(RoundedCornerShape(9.dp))
+                        .border(2.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(9.dp))
                 )
-                Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "More") }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(
-                            text = { Text(if (scene.momentary) "Make it tap to switch" else "Make it hold to play") },
-                            onClick = { menu = false; onToggleMomentary() },
-                        )
-                        DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; onRename() })
-                        DropdownMenuItem(text = { Text("Update from current lights") }, onClick = { menu = false; onUpdate() })
-                        DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete() })
-                    }
-                }
+            } else {
+                GradientDot(colours, Modifier.size(18.dp))
             }
-            Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                // One colour bar per light the scene turns on.
-                on.take(4).forEach { e ->
-                    val colors = Palettes.resolve(e.paletteId ?: "rainbow", e.customGradient).previewColors.map { rgbColor(it) }
-                    val brush = Brush.horizontalGradient(if (colors.size == 1) listOf(colors[0], colors[0]) else colors)
-                    Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(brush))
-                }
-                if (on.isEmpty()) {
-                    Box(
-                        Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    )
-                }
-            }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.size(8.dp))
             Text(
-                buildString {
-                    if (scene.momentary) append("Hold to play · ")
-                    append(if (on.size == 1) "1 light" else "${on.size} lights")
-                    if (off > 0) append(" · $off off")
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                scene.name,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
+            if (scene.momentary) {
+                Icon(
+                    Icons.Rounded.TouchApp, "Hold to play",
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.padding(start = 4.dp).size(16.dp),
+                )
+            } else if (active) {
+                Icon(
+                    Icons.Rounded.CheckCircle, "Active",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 4.dp).size(16.dp),
+                )
+            }
+            Box {
+                IconButton(onClick = { menu = true }, modifier = Modifier.size(width = 36.dp, height = 48.dp)) {
+                    Icon(Icons.Rounded.MoreVert, "More")
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(if (scene.momentary) "Make it tap to switch" else "Make it hold to play") },
+                        onClick = { menu = false; onToggleMomentary() },
+                    )
+                    DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; onRename() })
+                    DropdownMenuItem(text = { Text("Update from current lights") }, onClick = { menu = false; onUpdate() })
+                    DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete() })
+                }
+            }
         }
     }
 }

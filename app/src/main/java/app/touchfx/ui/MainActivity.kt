@@ -1,5 +1,22 @@
 package app.touchfx.ui
 
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -59,13 +76,22 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             TouchTheme {
-                AppRoot(
-                    onStart = { EngineService.start(this) },
-                    onStop = { EngineService.stop(this) },
-                    onRequestPhoneAudio = {
-                        startActivity(Intent(this, CaptureConsentActivity::class.java))
-                    },
-                )
+                // Keep every screen clear of the system bars and camera cutout at the sides
+                // (in landscape they sit left or right); top and bottom are left to each screen.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                ) {
+                    AppRoot(
+                        onStart = { EngineService.start(this@MainActivity) },
+                        onStop = { EngineService.stop(this@MainActivity) },
+                        onRequestPhoneAudio = {
+                            startActivity(Intent(this@MainActivity, CaptureConsentActivity::class.java))
+                        },
+                    )
+                }
             }
         }
         if (savedInstanceState == null) startWithPermissions()
@@ -84,6 +110,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onRequestPhoneAudio: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    // Held here, above the screens a tab opens, so coming back finds each list where it was.
+    val lightsList = rememberLazyGridState()
+    val scenesList = rememberLazyGridState()
     var openDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     var openWledId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAdd by rememberSaveable { mutableStateOf(false) }
@@ -118,7 +147,43 @@ private fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onRequestPhoneAudio
         return
     }
 
+    // The tab bar sits at the bottom, or down the left side when the screen is wide; there its
+    // action button goes to the top of the rail so it doesn't cover the content.
+    val wide = isWide()
+    val tabs = listOf(
+        Icons.Rounded.Lightbulb to "Lights", Icons.Rounded.AutoAwesome to "Scenes",
+        Icons.Rounded.GraphicEq to "Audio", Icons.Rounded.Router to "Devices",
+    )
+    val action: Triple<ImageVector, String, () -> Unit>? = when (tab) {
+        0 -> Triple(Icons.Rounded.Workspaces, "New group") { editGroup = "" }
+        1 -> Triple(Icons.Rounded.Save, "Save scene") { showSaveScene = true }
+        3 -> Triple(Icons.Rounded.Add, "Add device") { showAdd = true }
+        else -> null
+    }
+    Row(Modifier.fillMaxSize()) {
+    if (wide) {
+        NavigationRail(
+            header = {
+                action?.let { (icon, label, onClick) ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 8.dp)) {
+                        FloatingActionButton(onClick = onClick) { Icon(icon, label) }
+                        Text(label, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            },
+        ) {
+            Spacer(Modifier.weight(1f))
+            tabs.forEachIndexed { i, (icon, label) ->
+                NavigationRailItem(
+                    selected = tab == i, onClick = { tab = i },
+                    icon = { Icon(icon, null) }, label = { Text(label) },
+                )
+            }
+            Spacer(Modifier.weight(1f))
+        }
+    }
     Scaffold(
+        modifier = Modifier.weight(1f),
         topBar = {
             TopAppBar(
                 title = { Text("TouchFx", fontWeight = FontWeight.Bold) },
@@ -141,57 +206,35 @@ private fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onRequestPhoneAudio
             )
         },
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = tab == 0, onClick = { tab = 0 },
-                    icon = { Icon(Icons.Rounded.Lightbulb, null) }, label = { Text("Lights") },
-                )
-                NavigationBarItem(
-                    selected = tab == 1, onClick = { tab = 1 },
-                    icon = { Icon(Icons.Rounded.AutoAwesome, null) }, label = { Text("Scenes") },
-                )
-                NavigationBarItem(
-                    selected = tab == 2, onClick = { tab = 2 },
-                    icon = { Icon(Icons.Rounded.GraphicEq, null) }, label = { Text("Audio") },
-                )
-                NavigationBarItem(
-                    selected = tab == 3, onClick = { tab = 3 },
-                    icon = { Icon(Icons.Rounded.Router, null) }, label = { Text("Devices") },
-                )
+            if (!wide) NavigationBar {
+                tabs.forEachIndexed { i, (icon, label) ->
+                    NavigationBarItem(
+                        selected = tab == i, onClick = { tab = i },
+                        icon = { Icon(icon, null) }, label = { Text(label) },
+                    )
+                }
             }
         },
         floatingActionButton = {
-            when (tab) {
-                0 -> ExtendedFloatingActionButton(
-                    onClick = { editGroup = "" },
-                    icon = { Icon(Icons.Rounded.Workspaces, null) },
-                    text = { Text("New group") },
-                )
-                3 -> ExtendedFloatingActionButton(
-                    onClick = { showAdd = true },
-                    icon = { Icon(Icons.Rounded.Add, null) },
-                    text = { Text("Add device") },
-                )
-                1 -> ExtendedFloatingActionButton(
-                    onClick = { showSaveScene = true },
-                    icon = { Icon(Icons.Rounded.Save, null) },
-                    text = { Text("Save scene") },
-                )
+            if (!wide) action?.let { (icon, label, onClick) ->
+                ExtendedFloatingActionButton(onClick = onClick, icon = { Icon(icon, null) }, text = { Text(label) })
             }
         },
     ) { padding ->
         when (tab) {
             0 -> LightsScreen(
                 padding = padding,
+                listState = lightsList,
                 running = running,
                 onStart = onStart,
                 onOpen = { openDeviceId = it },
                 onOpenWled = { openWledId = it },
             )
-            1 -> ScenesScreen(padding = padding)
+            1 -> ScenesScreen(padding = padding, listState = scenesList)
             3 -> DevicesScreen(padding = padding, onOpenWled = { openWledId = it })
             else -> AudioScreen(padding = padding, onRequestPhoneAudio = onRequestPhoneAudio)
         }
+    }
     }
 
     if (showAdd) AddDeviceSheet(onDismiss = { showAdd = false })

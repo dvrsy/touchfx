@@ -27,8 +27,11 @@ class IntParam(key: String, label: String, val min: Int, val max: Int, override 
 
 class BoolParam(key: String, label: String, override val default: Boolean) : Param(key, label)
 
-class ChoiceParam(key: String, label: String, val options: List<String>, override val default: String) :
-    Param(key, label)
+/** A choice of [options] (stored as is, LedFx's values); [labels] can give them plainer names. */
+class ChoiceParam(
+    key: String, label: String, val options: List<String>, override val default: String,
+    val labels: Map<String, String> = emptyMap(),
+) : Param(key, label)
 
 class ColorParam(key: String, label: String, override val default: Int) : Param(key, label)
 
