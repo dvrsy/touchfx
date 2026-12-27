@@ -52,8 +52,9 @@ phone and sends only LED colours to your controllers).
 GitHub Pages serves the `docs` folder from `main` (Settings → Pages → Deploy from a branch →
 `main`, `/docs`) at <https://dvrsy.github.io/touchfx/>. [index.md](index.md) is the start page and
 `_config.yml` sets the title; Markdown links between the documents work on GitHub and on the site.
-Links to files outside `docs` need a full GitHub address, and Markdown must not contain `{{` or
-`{%` (Jekyll would read them as template code).
+Links to files outside `docs` need a full GitHub address. Markdown must not contain two opening
+curly braces in a row, or an opening curly brace followed by a percent sign: Jekyll reads both as
+template code and the site fails to build.
 
 ## Tools and reference sources
 
