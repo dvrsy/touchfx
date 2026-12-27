@@ -26,6 +26,23 @@ internal abstract class HsvEffect : Effect() {
         return frac(timestep / period).toFloat()
     }
 
+    // Sawtooth phases for saw(), and the bass clock they can follow (LedFx lows_clock).
+    private val sawPhases = DoubleArray(4)
+    private val slowLows = ExpFilter(0.1f, 0.1f)
+    private var dt = 0.0
+    private var lowsStep = 0.0
+
+    /**
+     * LedFx sawtooth(): 0..1, looping every 65.536/[pace] seconds, and faster with the bass: at the
+     * loudest bass it runs 1 + [bassPush] times as fast. Each [slot] keeps its own phase and moves
+     * it on every frame, so a change of pace (a setting, or the bass) never makes it jump, however
+     * long the effect has run. Call it once a frame per slot.
+     */
+    protected fun saw(slot: Int, pace: Float, bassPush: Float = 0f): Float {
+        sawPhases[slot] = frac(sawPhases[slot] + (dt + bassPush * lowsStep) * pace / 65.536)
+        return sawPhases[slot].toFloat()
+    }
+
     protected open fun resized() {}
     protected abstract fun renderHsv(ctx: RenderContext)
 
@@ -37,6 +54,8 @@ internal abstract class HsvEffect : Effect() {
         }
         if (start < 0) start = ctx.time
         elapsed = ctx.time - start
+        dt = ctx.dt.toDouble()
+        lowsStep = slowLows.update(ctx.audio.lowsPower(false)) * dt
         renderHsv(ctx)
         for (i in 0 until n) {
             val c = ctx.grad(frac(h[i]))
@@ -136,21 +155,20 @@ internal class BlockReflections : HsvEffect() {
 }
 
 internal class Crawler : HsvEffect() {
-    private val lows = ExpFilter(0.1f, 0.1f)
-    private var timestep = 0.0
     override fun renderHsv(ctx: RenderContext) {
         val p = ctx.p
         val speed = p.f("speed"); val react = p.f("reactivity")
-        val lp = lows.update(ctx.audio.lowsPower(false))
-        timestep += ctx.dt + lp * react * speed
-        val t1 = time(speed * p.f("sway"), timestep)
-        val t3 = time(speed * p.f("chop") + lp * react)
+        // As LedFx since #2593/#2597: phases that follow the bass clock, and "chop" moves the bands.
+        val push = 62f * react * speed
+        val chopPace = max(1e-6f, speed * p.f("chop"))
+        val t1 = saw(0, speed * p.f("sway"), push)
+        val t2 = saw(1, chopPace, push)
+        val t3 = saw(2, chopPace, react / chopPace)
         val stretch = p.f("stretch")
         for (i in 0 until n) {
-            // (LedFx computes a "chop" term here but discards it, so it's left out.)
             val hh = pmod((i + t3 * n) / n * stretch, stretch / 10) + posOf(i, n) + sin01(t1)
             h[i] = hh; s[i] = 1f
-            v[i] = sin01(hh).pow(2)
+            v[i] = sin01(hh + t2).pow(2)
         }
     }
 }
@@ -210,8 +228,8 @@ internal class LavaLamp : HsvEffect() {
         val lp = lows.update(ctx.audio.lowsPower(false))
         val contrast = 1 - p.f("contrast")
         val speed = p.f("speed")
-        val t1 = time(speed * max(1f, 1 + lp * 0.004f))
-        val t2 = time(speed * 2 * max(1f, 1 + lp * 0.007f))
+        val t1 = saw(0, speed, bassPush = 0.004f)
+        val t2 = saw(1, speed * 2, bassPush = 0.007f)
         for (i in 0 until n) {
             val il = posOf(i, n)
             var w1 = sin01(t1 + il)

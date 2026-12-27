@@ -16,6 +16,10 @@
 - **Smaller light cards:** on the Lights tab, a light's effect and colours are now a line under
   its name (with a dot showing the palette) instead of two large buttons that only opened the
   light. Effects that use their own colours show just the effect.
+- **Crawler and Lava lamp stay smooth however long they run.** The bass changed their speed in a
+  way that made the picture jump further the longer TouchFx had run; after an hour Crawler was
+  noise. Crawler's **Chop** now also does what it says: the bright bands move over all the
+  colours, so Crawler looks more colourful than before (as in LedFx).
 - **Effect preview online:** a web page plays all 70 effects on a simulated strip or matrix, made
   from the app's own effect code: <https://dvrsy.github.io/touchfx/effects/>. The documentation
   is now a website too, at <https://dvrsy.github.io/touchfx/>.
