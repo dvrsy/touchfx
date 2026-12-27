@@ -18,7 +18,7 @@ APP_EFFECTS = {
     "twinklefox",
     # Matrix (2D)
     "plasma2d", "plasmawled", "concentric", "texter2d", "equalizer2d", "radial",
-    "waterfall2d", "bleep",
+    "waterfall2d", "bleep", "digitalrain2d", "game_of_life", "flame2d", "noise2d", "smoke2d",
 }
 # LedFx 2.2 renamed three effect types; TouchFx keeps the old ids (saved data uses them).
 RENAMED = {"multi_bar": "multiBar", "pitch_spectrum": "pitchSpectrum", "single_color": "singleColor"}

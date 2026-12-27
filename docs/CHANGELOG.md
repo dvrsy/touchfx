@@ -55,6 +55,11 @@
   faster with the bass; 4 presets), **Waterfall** (matrix: the sound from bass to treble falling
   down as time passes; 4 presets) and **Bleep** (matrix: a scrolling graph of the bass, as points,
   lines or filled; 1 preset).
+- **Five more matrix effects from LedFx:** **Digital Rain** (falling lines of code, faster with
+  the music; 5 presets), **Game of Life** (Conway's cells, stepping faster with the sound, new
+  shapes on each kick; starts again when it dies or repeats), **Flame** (flames in three colours
+  for bass, mids and highs; 6 presets), **Noise** (soft drifting clouds of colour that zoom with
+  the bass; 3 presets) and **Smoke** (the same with finer, smoky detail; 4 presets).
 - **Effect preview online:** a web page plays all 70 effects on a simulated strip or matrix, made
   from the app's own effect code: <https://dvrsy.github.io/touchfx/effects/>. The documentation
   is now a website too, at <https://dvrsy.github.io/touchfx/>.

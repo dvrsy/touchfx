@@ -17,6 +17,12 @@ presets are generated from LedFx's `presets.py` (`tools/convert_ledfx_presets.py
 Twinklefox follows LedFx's own version, which is inspired by Mark Kriegsman's TwinkleFOX for
 FastLED and WLED's `twinklefox_base`.
 
+## FastNoiseLite
+
+Noise and Smoke use a Kotlin port of part of [FastNoiseLite](https://github.com/Auburn/FastNoiseLite)
+(OpenSimplex2 in 3D and fractal octaves, `effects/FastNoise.kt`) by Jordan Peck and contributors,
+licensed under the MIT License, the same library LedFx uses through pyfastnoiselite.
+
 ## Techniques
 
 Ink's liquid follows the method of Jos Stam's paper "Stable Fluids" (SIGGRAPH 1999); the code is
