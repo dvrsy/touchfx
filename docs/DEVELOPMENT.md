@@ -68,7 +68,9 @@ template code and the site fails to build.
   and gradient roll like the engine; it doesn't show the XY pad, brightness or segment layouts.
 - **LedFx presets:** `python3 -I tools/convert_ledfx_presets.py <LedFx>/ledfx/presets.py app/src/main/java/app/touchfx/effects/LedFxPresets.kt`
   (keeps presets of effects listed in the script's `APP_EFFECTS`).
-- **LedFx:** `git clone --depth 1 https://github.com/LedFx/LedFx` (ported from `28ad9d5`).
-- **WLED:** `git clone --depth 1 https://github.com/wled/WLED` (ported from `57d6788`; effects in
+- **LedFx:** `git clone --depth 1 https://github.com/LedFx/LedFx` (ported from `28ad9d5`, brought up to `66d701b`, LedFx 2.2).
+- **WLED:** `git clone --depth 1 https://github.com/wled/WLED` (ported from `57d6788` and `2596f20`; effects in
   `wled00/FX.cpp`, helpers in `util.cpp`, `wled_math.cpp`, `FX_fcn.cpp`, `FX_2Dfcn.cpp`). Keep the
   effect authors' credits in `effects/Wled.kt` and [CREDITS.md](CREDITS.md).
+- **FastNoiseLite:** `effects/FastNoise.kt` ports its OpenSimplex2 and FBm from the Java version
+  (<https://github.com/Auburn/FastNoiseLite>); a test checks it against values from the original.

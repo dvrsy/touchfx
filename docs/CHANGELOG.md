@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## TouchFx 0.5.0 (2026-12-27)
 
 - **Click through effects:** **Previous** and **Next** below a light's effect switch straight to
   the effect before or after it, in the order of the effect list and keeping its filter chips
