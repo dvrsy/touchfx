@@ -63,8 +63,11 @@ and the other way round.
 
 Tap a light to open its screen:
 
-- **Effect:** tap the effect name to choose another one. To see what the effects look like first,
-  browse the [effect preview](https://dvrsy.github.io/touchfx/effects/). The list has a search field and filter
+- **Effect:** tap the effect name to choose another one. The list opens where the current effect
+  is. To try one effect after another, use **Previous** and **Next** below the effect name: they
+  go through the effects in the list's order and only those the filter chips leave (for example
+  only your favourites); the count between them shows where you are. To see what the effects look
+  like first, browse the [effect preview](https://dvrsy.github.io/touchfx/effects/). The list has a search field and filter
   chips: **Favourites**, **Touch**, **1d** / **2d** (strip or matrix effects; only on a matrix),
   **On the beat** (effects that follow the tempo), **Music** and **No music**. Chips that are on
   all have to match; each shows how many effects it would leave. Long-press an effect to star it
@@ -159,7 +162,9 @@ A scene saves the look of several lights and brings it back with one tap.
    except that lights sharing LEDs with the scene's lights are switched off, just as when you turn
    a light on by hand. So a group you make later doesn't cover the scene's lights.
 3. Switch on **Hold to play** for a scene that only runs while you press it; letting go brings back
-   the previous look. Good for strobes.
+   the previous look. Good for strobes. You can hold several at once with several fingers, for
+   example two strobe scenes on different lights. Where they share a light, the one pressed last
+   shows; let go of it and the other one shows again.
 
 Tap a scene to switch to it. With **⋮** on a scene you can rename it, update it from the current
 lights, change it between tap and hold, or delete it.
@@ -167,7 +172,7 @@ lights, change it between tap and hold, or delete it.
 **Playlists** play scenes one after another: tap **Playlist** on the Scenes tab, add scenes, set
 the seconds for each and choose **In order** or **Random**. A running playlist shows the current
 scene with Skip and Stop. Pressing a hold-to-play scene pauses the playlist; it carries on when you
-let go.
+let go of the last one.
 
 The filter chips at the top show only normal scenes, hold-to-play scenes or playlists (on the
 Lights tab: only lights or only groups).
@@ -233,5 +238,9 @@ one JSON file. **⋮ → Restore from file…** loads it again (it replaces the 
   so it doesn't use mobile data. It works over Wi-Fi, Ethernet and the phone's own hotspot.
 - **Matrix looks scrambled:** check **Rows**, **Zig-zag wiring** and, for groups, **Side by side** /
   **Stacked**, using the Matrix test effect.
+- **Landscape:** turn the phone sideways and TouchFx uses the width: the tabs move down the
+  left side (with **New group**, **Save scene** or **Add device** at the top), a light's preview
+  and effect sit on the left and its settings on the right, and the XY pad and touch screens put
+  the pad on the left. On a tablet this is the normal layout.
 - **Running in the background:** TouchFx keeps running with the screen off and shows a
   notification with a Stop button.

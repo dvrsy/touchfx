@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.touchfx.engine.HeldScenes
 import app.touchfx.engine.SceneLogic
 import app.touchfx.model.EffectSettings
 import app.touchfx.model.Scene
@@ -156,6 +157,70 @@ class SceneLogicTest {
         val held = SceneLogic.apply(scene, before)
         assertFalse(held[1].enabled)
         assertEquals(before, SceneLogic.restore(snap, held))
+    }
+
+    // ---------------------------------------------------------------- several hold scenes at once
+
+    private val strobe = EffectSettings(effectId = "real_strobe", paletteId = "red", brightness = 1f)
+    private val flash = EffectSettings(effectId = "strobe", paletteId = "blue", brightness = 1f)
+    private fun holdScene(id: String, look: EffectSettings, vararg lights: String) =
+        SceneLogic.capture(id, id, lights.map { device(it, look) }, lights.toSet()).copy(momentary = true)
+    private fun effects(lights: List<VirtualConfig>) = lights.associate { it.id to it.settings.effectId }
+
+    @Test
+    fun twoHeldScenesOnDifferentLightsPlayTogetherAndLetGoOneByOne() {
+        val before = listOf(device("1", partyLook), device("2", partyLook), device("3", partyLook))
+        val a = holdScene("a", strobe, "1"); val b = holdScene("b", flash, "2")
+        var (held, lights) = SceneLogic.hold(HeldScenes(), a, before)
+        lights = SceneLogic.hold(held, b, lights).also { held = it.first }.second
+        assertEquals(mapOf("1" to "real_strobe", "2" to "strobe", "3" to "energy"), effects(lights))
+        assertEquals(listOf("a", "b"), held.order)
+        // Let go of the first: the second keeps playing, the first light is back.
+        lights = SceneLogic.release(held, "a", listOf(a, b), lights).also { held = it.first }.second
+        assertEquals(mapOf("1" to "energy", "2" to "strobe", "3" to "energy"), effects(lights))
+        lights = SceneLogic.release(held, "b", listOf(a, b), lights).also { held = it.first }.second
+        assertEquals(before, lights)
+        assertTrue(held.isEmpty)
+    }
+
+    @Test
+    fun onASharedLightTheLastPressedWinsAndTheOtherShowsWhenItIsLetGo() {
+        val before = listOf(device("1", partyLook))
+        val a = holdScene("a", strobe, "1"); val b = holdScene("b", flash, "1")
+        var (held, lights) = SceneLogic.hold(HeldScenes(), a, before)
+        lights = SceneLogic.hold(held, b, lights).also { held = it.first }.second
+        assertEquals("strobe", lights.single().settings.effectId)
+        lights = SceneLogic.release(held, "b", listOf(a, b), lights).also { held = it.first }.second
+        assertEquals("real_strobe", lights.single().settings.effectId)
+        lights = SceneLogic.release(held, "a", listOf(a, b), lights).also { held = it.first }.second
+        assertEquals(before, lights)
+        // In the other order too: letting go of the one underneath leaves the top one.
+        var h2 = SceneLogic.hold(HeldScenes(), a, before)
+        h2 = SceneLogic.hold(h2.first, b, h2.second)
+        h2 = SceneLogic.release(h2.first, "a", listOf(a, b), h2.second)
+        assertEquals("strobe", h2.second.single().settings.effectId)
+        assertEquals(before, SceneLogic.release(h2.first, "b", listOf(a, b), h2.second).second)
+    }
+
+    @Test
+    fun pressingAHeldSceneAgainOrLettingGoOfAnotherChangesNothing() {
+        val before = listOf(device("1", partyLook))
+        val a = holdScene("a", strobe, "1")
+        val once = SceneLogic.hold(HeldScenes(), a, before)
+        assertEquals(once, SceneLogic.hold(once.first, a, once.second))
+        assertEquals(once, SceneLogic.release(once.first, "other", listOf(a), once.second))
+    }
+
+    @Test
+    fun aSceneDeletedWhileHeldIsSkippedWhenAnotherIsLetGo() {
+        val before = listOf(device("1", partyLook), device("2", partyLook))
+        val a = holdScene("a", strobe, "1"); val b = holdScene("b", flash, "2"); val c = holdScene("c", flash, "1")
+        var h = SceneLogic.hold(HeldScenes(), a, before)
+        h = SceneLogic.hold(h.first, b, h.second)
+        h = SceneLogic.hold(h.first, c, h.second)
+        // "a" was deleted meanwhile; letting go of "c" leaves only "b" playing.
+        h = SceneLogic.release(h.first, "c", listOf(b, c), h.second)
+        assertEquals(mapOf("1" to "energy", "2" to "strobe"), effects(h.second))
     }
 
     private fun entry(action: SceneAction) = SceneEntry(action)

@@ -1,5 +1,7 @@
 package app.touchfx.ui
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -136,18 +138,18 @@ fun TouchScreen(lightId: String, onDismiss: () -> Unit) {
                 )
             },
         ) { padding ->
-            Column(
-                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                val pixels = previews[lightId]
-                BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val pixels = previews[lightId]
+            // Portrait: the touch area above its controls. Wide: the touch area on the left.
+            val padArea: @Composable (Modifier) -> Unit = { area ->
+                BoxWithConstraints(area, contentAlignment = Alignment.Center) {
                     val n = max(1, pixels?.size ?: 1)
                     val h = light.rows.coerceIn(1, n)
                     val w = max(1, n / h)
                     // The light's shape, within limits so it stays easy to touch.
                     val aspect = (w.toFloat() / h).coerceIn(0.5f, 4f)
-                    val padW = min(maxWidth.value, 420f * aspect).dp
+                    // Wide: it also has to fit the height beside the controls.
+                    val fitH = if (constraints.hasBoundedHeight) maxHeight.value * aspect else Float.MAX_VALUE
+                    val padW = minOf(maxWidth.value, 420f * aspect, fitH).dp
                     Canvas(
                         Modifier.size(padW, padW / aspect)
                             .clip(RoundedCornerShape(6.dp))
@@ -188,6 +190,8 @@ fun TouchScreen(lightId: String, onDismiss: () -> Unit) {
                         Text("$count", style = MaterialTheme.typography.displayLarge, color = TouchColors.orange)
                     }
                 }
+            }
+            val controls: @Composable ColumnScope.() -> Unit = {
                 if (hasPath) {
                     Text("Loop", style = MaterialTheme.typography.titleSmall)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -244,6 +248,27 @@ fun TouchScreen(lightId: String, onDismiss: () -> Unit) {
                 )
                 info.params.filter { it !is PathParam && it !is CanvasParam && it.key !in setOf("gradient_roll", "rotate", "flip_horizontal", "flip_vertical", "blur", "mirror", "flip") }.forEach { param ->
                     ParamControl(param, values) { v -> LightEngine.updateSettings(lightId) { it.withValue(param.key, v) } }
+                }
+            }
+            if (isWide()) {
+                Row(
+                    Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    padArea(Modifier.weight(0.62f).fillMaxHeight())
+                    Column(
+                        Modifier.weight(0.38f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        content = controls,
+                    )
+                }
+            } else {
+                Column(
+                    Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    padArea(Modifier.fillMaxWidth())
+                    controls()
                 }
             }
         }

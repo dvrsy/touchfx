@@ -422,6 +422,7 @@ object LightEngine {
 
     fun deleteScene(id: String) {
         if (_playlist.value?.playlistId == id) stopPlaylist()
+        releaseHeldScene(id)
         _scenes.update { list -> list.filterNot { it.id == id } }
         save()
     }
@@ -508,30 +509,45 @@ object LightEngine {
         if (_playlist.value != null) main.postDelayed(playlistTick, 200)
     }
 
-    /** What a held scene's lights showed before it was pressed; null when nothing is held. */
-    private var held: Map<String, VirtualConfig>? = null
+    /** The hold-to-play scenes held down now, and what their lights showed before ([SceneLogic.hold]). */
+    private var held = HeldScenes()
+
+    /** The lights as they will be once every held scene is let go (what gets saved). */
+    private fun lightsWithoutHolds(): List<VirtualConfig> =
+        if (held.isEmpty) _virtuals.value else SceneLogic.restore(held.base, _virtuals.value)
 
     /**
-     * Hold-to-play: applies the scene until [releaseHeldScene]. Not saved, so if the app is
-     * closed while holding, the lights come back as they were before.
+     * Hold-to-play: applies the scene until [releaseHeldScene]. Several can be held at once; on
+     * lights they share, the last one pressed wins. Not saved, so if the app is closed while
+     * holding, the lights come back as they were before.
      */
     @Synchronized
     fun holdScene(id: String) {
-        releaseHeldScene()
         val scene = _scenes.value.firstOrNull { it.id == id } ?: return
-        // A running playlist waits while the hold scene plays, and carries on afterwards.
-        _playlist.update { st -> st?.let { PlaylistLogic.pause(it, clockMs()) } }
-        held = SceneLogic.snapshot(scene, _virtuals.value)
-        _virtuals.update { SceneLogic.apply(scene, it) }
+        // A running playlist waits while hold scenes play, and carries on after the last.
+        if (held.isEmpty) _playlist.update { st -> st?.let { PlaylistLogic.pause(it, clockMs()) } }
+        var next = held
+        _virtuals.update { lights -> SceneLogic.hold(held, scene, lights).let { (h, v) -> next = h; v } }
+        held = next
     }
 
-    /** Ends a held scene and puts its lights back as they were. */
+    /**
+     * Lets go of the held scene [id] (the others keep playing), or of all of them when [id] is
+     * null; once none is held, their lights are back as they were.
+     */
     @Synchronized
-    fun releaseHeldScene() {
-        val snap = held ?: return
-        held = null
-        _virtuals.update { SceneLogic.restore(snap, it) }
-        _playlist.update { st -> st?.let { PlaylistLogic.resume(it, clockMs()) } }
+    fun releaseHeldScene(id: String? = null) {
+        if (held.isEmpty) return
+        if (id == null) {
+            val base = held.base
+            held = HeldScenes()
+            _virtuals.update { SceneLogic.restore(base, it) }
+        } else {
+            var next = held
+            _virtuals.update { lights -> SceneLogic.release(held, id, _scenes.value, lights).let { (h, v) -> next = h; v } }
+            held = next
+        }
+        if (held.isEmpty) _playlist.update { st -> st?.let { PlaylistLogic.resume(it, clockMs()) } }
     }
 
     // ---------------------------------------------------------------- render loop
@@ -796,7 +812,7 @@ object LightEngine {
     /** Everything the app saves, as it will be stored (a held scene counts as released). */
     fun snapshot(): AppState = AppState(
         devices = _devices.value,
-        virtuals = held?.let { SceneLogic.restore(it, _virtuals.value) } ?: _virtuals.value,
+        virtuals = lightsWithoutHolds(),
         scenes = _scenes.value,
         presets = _userPresets.value,
         audioSource = _audioSource.value,
@@ -887,7 +903,7 @@ object LightEngine {
         _devices.value.forEach { arr.put(it.toJson()) }
         val virtuals = JSONArray()
         // A held scene is temporary: store the lights as they will be after it is released.
-        val toStore = held?.let { SceneLogic.restore(it, _virtuals.value) } ?: _virtuals.value
+        val toStore = lightsWithoutHolds()
         toStore.forEach { virtuals.put(it.toJson()) }
         val presets = JSONArray()
         _userPresets.value.forEach { presets.put(it.toJson()) }

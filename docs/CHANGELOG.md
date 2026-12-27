@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **Click through effects:** **Previous** and **Next** below a light's effect switch straight to
+  the effect before or after it, in the order of the effect list and keeping its filter chips
+  (such as Favourites). The effect list now opens where the current effect is, not at the top.
+- **Several hold-to-play scenes at once:** hold two or more with several fingers, for example
+  two strobes on different lights. Where they share a light the last one pressed shows, and
+  letting go of it brings back the one underneath; after the last one, everything is as before.
+  Before, pressing a second one let go of the first.
+- **Landscape:** turned sideways (and on tablets), the tabs move to a rail on the left, light
+  cards sit side by side, a light's screen shows preview and effect next to its settings, and the
+  XY pad and touch screens put the pad beside their controls. Buttons no longer end up under the
+  system's navigation buttons or the camera cutout.
+- **Smaller light cards:** on the Lights tab, a light's effect and colours are now a line under
+  its name (with a dot showing the palette) instead of two large buttons that only opened the
+  light. Effects that use their own colours show just the effect.
 - **Effect preview online:** a web page plays all 70 effects on a simulated strip or matrix, made
   from the app's own effect code: <https://dvrsy.github.io/touchfx/effects/>. The documentation
   is now a website too, at <https://dvrsy.github.io/touchfx/>.

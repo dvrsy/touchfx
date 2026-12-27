@@ -1,6 +1,13 @@
 package app.touchfx.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,6 +45,43 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 fun rgbColor(c: Int) = Color(0xFF000000.toInt() or c)
+
+/**
+ * True when the window is wide enough to put things side by side: a phone in landscape or a
+ * tablet. Portrait phones keep the one-column layout.
+ */
+@Composable
+fun isWide(): Boolean = LocalConfiguration.current.screenWidthDp >= 600
+
+/**
+ * A screen of two parts: stacked in one scrolling column, or, when [isWide], side by side, each
+ * scrolling on its own ([first] narrower, as it holds the main controls).
+ */
+@Composable
+fun TwoPane(padding: PaddingValues, first: @Composable ColumnScope.() -> Unit, second: @Composable ColumnScope.() -> Unit) {
+    val inner = Modifier.padding(horizontal = 16.dp).padding(bottom = 40.dp)
+    if (isWide()) {
+        Row(Modifier.fillMaxSize().padding(padding)) {
+            Column(Modifier.weight(0.45f).fillMaxHeight().verticalScroll(rememberScrollState()).then(inner), content = first)
+            Column(Modifier.weight(0.55f).fillMaxHeight().verticalScroll(rememberScrollState()).then(inner), content = second)
+        }
+    } else {
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).then(inner)) {
+            first()
+            second()
+        }
+    }
+}
+
+/** A small round swatch of a gradient's colours, as in preset chips and on the Lights tab. */
+@Composable
+fun GradientDot(colors: List<Int>, modifier: Modifier = Modifier) {
+    val c = colors.map { rgbColor(it) }
+    Box(
+        modifier.size(16.dp).clip(RoundedCornerShape(8.dp))
+            .background(if (c.size > 1) Brush.horizontalGradient(c) else Brush.horizontalGradient(listOf(c[0], c[0])))
+    )
+}
 
 /** Live LED strip preview. Pixels are 0xRRGGBB; null shows an unlit strip. */
 @Composable

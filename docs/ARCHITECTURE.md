@@ -74,7 +74,7 @@ touch screen writes it into the `canvas` setting.
 | `model/` | `DeviceConfig`, `VirtualConfig`, `Segment`, `EffectSettings`, `Scene`, `Playlist` |
 | `net/` | DDP and Audio Sync senders (`UdpChannels`: one non-blocking socket per device), WLED discovery (mDNS) and JSON API, `DeviceMonitor` (addresses, reachability) |
 | `service/` | Foreground service, phone-audio consent screen |
-| `ui/` | Jetpack Compose: Lights, Scenes, Audio, Devices tabs; light, group, playlist and XY pad screens; theme |
+| `ui/` | Jetpack Compose: Lights, Scenes, Audio, Devices tabs; light, group, playlist and XY pad screens; theme. Wide screens (`isWide()`, 600 dp and more, in `Components.kt`) get a navigation rail and side-by-side panes (`TwoPane`) |
 
 ## Adding an effect
 

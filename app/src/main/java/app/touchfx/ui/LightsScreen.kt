@@ -14,8 +14,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BrightnessHigh
@@ -30,7 +33,7 @@ import kotlin.math.roundToInt
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.Workspaces
-import androidx.compose.material3.AssistChip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -93,7 +96,9 @@ fun LightsScreen(
     val status by LightEngine.deviceStatus.collectAsStateWithLifecycle()
     val master by LightEngine.masterBrightness.collectAsStateWithLifecycle()
 
-    LazyColumn(
+    // One column on a portrait phone; cards side by side when there is room.
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(300.dp),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 16.dp, end = 16.dp,
@@ -101,9 +106,11 @@ fun LightsScreen(
             bottom = padding.calculateBottomPadding() + 88.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val line: (LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
         if (!running) {
-            item {
+            item(span = line) {
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer
@@ -125,9 +132,9 @@ fun LightsScreen(
                 }
             }
         }
-        item(key = "master") { MasterBrightnessCard(master) }
+        item(key = "master", span = line) { MasterBrightnessCard(master) }
         if (virtuals.isNotEmpty()) {
-            item(key = "filter") {
+            item(key = "filter", span = line) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FilterRow(
                         options = listOf(LightKind.LIGHT to "Lights", LightKind.GROUP to "Groups"),
@@ -143,7 +150,7 @@ fun LightsScreen(
                 }
             }
             if (shown.isEmpty()) {
-                item(key = "nothing") {
+                item(key = "nothing", span = line) {
                     Text(
                         "Nothing to show with this filter.",
                         style = MaterialTheme.typography.bodyMedium,
@@ -154,7 +161,7 @@ fun LightsScreen(
             }
         }
         if (virtuals.isEmpty()) {
-            item {
+            item(span = line) {
                 Text(
                     "No lights yet. Add WLED controllers or a preview strip on the Devices tab, " +
                         "then group them here with \"New group\".",
@@ -248,6 +255,22 @@ private fun LightCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    // What it plays: the effect, and its colours if the effect uses the palette.
+                    val s = virtual.settings
+                    val info = Effects.info(s.effectId)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+                        if (info.usesGradient) {
+                            val palette = Palettes.resolve(s.paletteId, s.customGradient)
+                            GradientDot(List(6) { palette.clamped(it / 5f) }, Modifier.padding(end = 6.dp))
+                        }
+                        Text(
+                            info.name + if (!info.usesGradient) "" else
+                                " · " + if (s.customGradient != null) "Preset colours" else Palettes.get(s.paletteId).name,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     if (note != null) {
                         Text(note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                     }
@@ -280,12 +303,6 @@ private fun LightCard(
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                 )
                 Text("${(bright * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(40.dp))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip(onClick = onClick, label = { Text(Effects.info(virtual.settings.effectId).name) })
-                AssistChip(onClick = onClick, label = {
-                    Text(if (virtual.settings.customGradient != null) "Preset colours" else Palettes.get(virtual.settings.paletteId).name)
-                })
             }
         }
     }

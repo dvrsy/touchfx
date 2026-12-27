@@ -72,6 +72,7 @@ source; 10 effects come from WLED; the rest are TouchFx's own. The
 - **Scenes** recall the look of several lights in one tap; lights left out aren't changed, unless
   they share LEDs with the scene's lights (then they are switched off, e.g. groups made later).
 - **Hold to play:** a scene that runs only while pressed, then the previous look returns (strobes).
+  Several can be held at once; on a light they share, the last one pressed wins.
 - **Playlists:** scenes played in order or at random, each for its own time; a hold-to-play scene
   pauses the playlist, which then carries on.
 - **XY pad:** drag to change the running effects live, for all lights (Scenes or Lights tab) or one
@@ -83,7 +84,8 @@ source; 10 effects come from WLED; the rest are TouchFx's own. The
   control near it; nothing is saved.
 - **Filters** on the Lights tab (lights / groups) and Scenes tab (normal / hold / playlists).
 - **Effect list** with search and filters (favourites, touch, 1d / 2d, on the beat, music / no
-  music); long-press an effect to star it.
+  music); long-press an effect to star it. It opens at the current effect, and **Previous** /
+  **Next** on the light's screen step through the effects it shows.
 
 ## Audio
 
@@ -98,3 +100,6 @@ source; 10 effects come from WLED; the rest are TouchFx's own. The
 - **Backup and restore** of all devices, lights, groups, scenes, own presets and settings as JSON.
 - **Background mode:** runs as a foreground service with the screen off, with a Stop button.
 - **Look:** dark, mixer-style: blue for active controls, orange for peaks, LED dot meters.
+- **Landscape and tablets:** on a wide screen the tabs move to the left side, light cards sit
+  side by side, a light's screen shows its controls next to its settings, and the XY pad and touch
+  screens put the pad next to their controls.

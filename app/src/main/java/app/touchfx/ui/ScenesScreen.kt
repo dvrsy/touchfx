@@ -174,7 +174,7 @@ fun ScenesScreen(padding: PaddingValues) {
                     active = SceneLogic.matches(scene, lights),
                     onActivate = { LightEngine.activateScene(scene.id) },
                     onHold = { LightEngine.holdScene(scene.id) },
-                    onRelease = { LightEngine.releaseHeldScene() },
+                    onRelease = { LightEngine.releaseHeldScene(scene.id) },
                     onToggleMomentary = { LightEngine.setSceneMomentary(scene.id, !scene.momentary) },
                     onRename = { renaming = scene },
                     onUpdate = { updating = scene },
