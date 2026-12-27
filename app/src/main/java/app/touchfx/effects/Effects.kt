@@ -267,6 +267,15 @@ object Effects {
             FloatParam("high_size", "Highs drop size", 0f, 15f, 3f),
             FloatParam("viscosity", "Viscosity", 2f, 12f, 6f), roll, rollBass,
         ) + commonParams()) { Water() },
+        EffectInfo("twinklefox", "Twinklefox", ATMOSPHERIC, "LEDs that twinkle in random colours, more and faster with the bass", listOf(
+            FloatParam("speed", "Speed", 0f, 1f, 0.25f),
+            FloatParam("phase_peak", "Brightest moment (0 = flash on, 1 = fade in)", 0f, 1f, 0.33f),
+            FloatParam("density", "Share of LEDs lit in silence", 0.00001f, 1f, 0.3f),
+            range(),
+            FloatParam("speed_reactivity", "Faster with the sound", 0f, 1f, 0.25f),
+            FloatParam("density_reactivity", "More LEDs with the sound", 0f, 1f, 0.8f),
+            roll, rollBass,
+        ) + commonParams()) { Twinklefox() },
 
         // ---------------------------------------------------------------- Simple
         EffectInfo("filter", "Filter", SIMPLE, "Whole strip glows with one frequency range", listOf(
@@ -490,6 +499,23 @@ object Effects {
             BoolParam("filtered", "Smoothed levels", true),
             roll, rollBass,
         ) + twodParams()) { Equalizer2d() },
+        EffectInfo("waterfall2d", "Waterfall", MATRIX, "The sound from bass to treble, falling down the matrix as time passes", listOf(
+            BoolParam("center", "Fall from the middle", false),
+            BoolParam("max_vs_mean", "Colour from the loudest value (not the average)", false),
+            IntParam("bands", "Bands", 1, 64, 16),
+            FloatParam("drop_secs", "Time to fall (s)", 0.1f, 10f, 3f),
+            FloatParam("fade_out", "Fade as it falls", 0f, 1f, 0f),
+            roll, rollBass,
+        ) + twodParams()) { Waterfall2d() },
+        EffectInfo("bleep", "Bleep", MATRIX, "A graph that scrolls across the matrix and shows how loud the bass just was", listOf(
+            BoolParam("mirror_effect", "Grow from the middle", false),
+            BoolParam("grad_power", "Colours by loudness (not along the time)", false),
+            FloatParam("scroll_time", "Time across the picture (s)", 0.1f, 5f, 1f),
+            range(),
+            ChoiceParam("draw", "Graph", listOf("Points", "Lines", "Fill"), "Lines"),
+            IntParam("points", "Points", 2, 64, 64),
+            IntParam("size", "Line width (LEDs)", 1, 8, 1),
+        ) + twodParams()) { Bleep() },
         EffectInfo("radial", "Radial", MATRIX, "Wraps a strip effect around a centre: circles, polygons, stars", listOf(
             EffectListParam("source", "Source (a strip effect)", "gradient", maxCount = 1),
             IntParam("source_pixels", "Source strip length (pixels)", 8, 300, 64),

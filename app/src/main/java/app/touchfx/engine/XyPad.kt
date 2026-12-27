@@ -71,6 +71,7 @@ object XyPad {
             "equalizer2d" to m("spin_multiplier"), "radial" to m("spin"), "touch_plasma2d" to m("speed"),
             "touch_plasma" to m("speed"), "touch_lava2d" to m("speed"), "touch_ink2d" to m("current"),
             "touch_flick" to m("speed"),
+            "twinklefox" to m("speed"), "waterfall2d" to inv("drop_secs"), "bleep" to inv("scroll_time"),
         ),
         PadTarget.SIZE to mapOf(
             "scan" to m("scan_width"), "scan_and_flare" to m("scan_width"), "scan_multi" to m("scan_width"),
@@ -84,6 +85,7 @@ object XyPad {
             "touch_plasma" to inv("density"), "touch_paint" to m("brush_size"), "touch_paint2d" to m("brush_size"),
             "touch_ink2d" to m("brush_size"), "touch_lava2d" to m("blob_size"), "touch_spotlight2d" to m("radius"),
             "touch_flick" to m("tail"),
+            "bleep" to m("size"),
         ),
         PadTarget.INTENSITY to mapOf(
             "energy" to m("sensitivity"), "blade_power_plus" to m("multiplier"),
@@ -98,6 +100,7 @@ object XyPad {
             "touch_plasma2d" to m("music"), "touch_plasma" to m("music"), "touch_paint" to m("music"),
             "touch_paint2d" to m("music"), "touch_ink2d" to m("push"), "touch_lava2d" to m("music"),
             "touch_spotlight2d" to m("background"),
+            "twinklefox" to m("density_reactivity"),
         ),
     )
 

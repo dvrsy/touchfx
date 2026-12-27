@@ -51,6 +51,10 @@
   **Carousel** (the words on a turning ring, the front one largest), **Pulse** (one word at a time,
   growing with the bass) or **Fade** (one word at a time, fading into the next), as in LedFx.
   **Turn of each word** sets how long each word has.
+- **New effects from LedFx:** **Twinklefox** (strip: LEDs twinkle in random colours, more and
+  faster with the bass; 4 presets), **Waterfall** (matrix: the sound from bass to treble falling
+  down as time passes; 4 presets) and **Bleep** (matrix: a scrolling graph of the bass, as points,
+  lines or filled; 1 preset).
 - **Effect preview online:** a web page plays all 70 effects on a simulated strip or matrix, made
   from the app's own effect code: <https://dvrsy.github.io/touchfx/effects/>. The documentation
   is now a website too, at <https://dvrsy.github.io/touchfx/>.

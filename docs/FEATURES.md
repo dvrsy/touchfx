@@ -1,8 +1,8 @@
 # TouchFx features
 
-## Effects (70)
+## Effects (73)
 
-All 39 of LedFx's strip effects, its VU Meter and 6 of its matrix effects are ported from LedFx's
+All 40 of LedFx's strip effects, its VU Meter and 8 of its matrix effects are ported from LedFx's
 source; 10 effects come from WLED; the rest are TouchFx's own. The
 [effect preview](https://dvrsy.github.io/touchfx/effects/) shows them all playing.
 
@@ -11,19 +11,19 @@ source; 10 effects come from WLED; the rest are TouchFx's own. The
 | Touch (shown first; 1d = strip, 2d = matrix) | Touch Plasma 1d, Paint 1d, Flick 1d, Touch Plasma 2d, Paint 2d, Ink 2d, Lava Lamp 2d, Touch Spotlight 2d |
 | Classic | Energy, Spectrum, Wavelength, Scroll, Scroll+, Power, Magnitude, Pitch Spectrum, Blade Power+, Rain, Strobe, Scan, Scan and Flare, Scan Multi, Spotlight |
 | Beat synced | Bar, Multicolor Bar, BPM Strobe, Segment Chase, Effect Chase |
-| Atmospheric | Fire, Block Reflections, Crawler, Energy 2, Glitch, Lava lamp, Marching, Melt, Melt and Sparkle, Water |
+| Atmospheric | Fire, Block Reflections, Crawler, Energy 2, Glitch, Lava lamp, Marching, Melt, Melt and Sparkle, Water, Twinklefox |
 | Simple | Filter, Hierarchy, VU Meter |
 | Bands | Bands, Bands Matrix, Blocks, Equalizer |
 | No audio | Gradient, Fade, Rainbow, Single Color, Random Flash (random or fixed-rate strobe) |
 | Extras | Ripples, Sparkle, Blend |
 | From WLED | Blink, Blink Rainbow, Bpm, Lightning, Gravfreq, Puddlepeak |
-| Matrix (2D) | Plasma2d, PlasmaWled2d, Concentric, Texter, Equalizer2d, Radial, Matrix test; from WLED: Blobs, Octopus, Soap, Tartan |
+| Matrix (2D) | Plasma2d, PlasmaWled2d, Concentric, Texter, Equalizer2d, Radial, Waterfall, Bleep, Matrix test; from WLED: Blobs, Octopus, Soap, Tartan |
 
 - **Strobe** fires its whole-light flash and its small flashes on a jump in the bass, each beat,
   any hit or at a steady rate (flashes per second), each chosen on its own.
 - **Settings as in LedFx:** each ported effect has LedFx's options, defaults and ranges, plus blur,
   mirror, reverse and gradient roll (faster with the bass if you like). Each light remembers its settings per effect.
-- **Presets:** 110 from LedFx built in; save your own.
+- **Presets:** 119 from LedFx built in; save your own.
 - **Colours:** LedFx's 13 gradients, 8 extra palettes, a colour picker. Effects that use their own
   colour (Scan, Filter, Texter, …) switch to the gradient when you pick a palette.
 - **Segment Chase:** lights a group's devices (or parts of a strip) one after another on the beat:

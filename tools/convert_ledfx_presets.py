@@ -15,9 +15,13 @@ APP_EFFECTS = {
     "crawler", "energy2", "glitch", "lava_lamp", "marching", "melt", "melt_and_sparkle",
     "water", "filter", "hierarchy", "vumeter", "bands", "bands_matrix", "blocks",
     "equalizer", "gradient", "fade", "rainbow", "singleColor", "random_flash",
+    "twinklefox",
     # Matrix (2D)
     "plasma2d", "plasmawled", "concentric", "texter2d", "equalizer2d", "radial",
+    "waterfall2d", "bleep",
 }
+# LedFx 2.2 renamed three effect types; TouchFx keeps the old ids (saved data uses them).
+RENAMED = {"multi_bar": "multiBar", "pitch_spectrum": "pitchSpectrum", "single_color": "singleColor"}
 NAMED_GRADIENTS = {
     "Rainbow": [0xFF0000, 0xFF7800, 0xFFC800, 0x00FF00, 0x00C78C, 0x0000FF, 0x800080, 0xFF00B2],
     "Dancefloor": [0xFF0000, 0xFF00B2, 0x0000FF],
@@ -73,6 +77,7 @@ def main(src, dst):
     presets = ast.literal_eval(presets_node(ast.parse(open(src, encoding="utf-8").read())).value)
     lines = []
     for effect, items in presets.items():
+        effect = RENAMED.get(effect, effect)
         if effect not in APP_EFFECTS:
             continue
         for pid, preset in items.items():

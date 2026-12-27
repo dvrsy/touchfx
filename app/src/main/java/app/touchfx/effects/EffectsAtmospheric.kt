@@ -386,3 +386,58 @@ internal class Water : HsvEffect() {
         }
     }
 }
+
+/**
+ * LedFx Twinklefox (after Mark Kriegsman's TwinkleFOX for FastLED and WLED's twinklefox_base):
+ * each LED has its own phase. From 0 to 1 it is lit, brightest at `phase_peak` (0.33 is
+ * TwinkleFox, 0 TwinkleCat); past 1 it is dark until 1/`density`, then starts again with a new
+ * random hue and speed. Sound speeds the phases up and shortens the dark part.
+ */
+internal class Twinklefox : HsvEffect() {
+    private var phase = FloatArray(0)
+    private var hue = FloatArray(0)
+    private var speedMod = FloatArray(0)
+    private var cycle = 1f
+    private val power = ExpFilter(0.05f, 0.2f)
+
+    private fun randomSpeed() = 1f + 2f * FxRandom.source.nextFloat()
+
+    override fun resized() {
+        phase = FloatArray(n) { FxRandom.source.nextFloat() * cycle }
+        hue = FloatArray(n) { FxRandom.source.nextFloat() }
+        speedMod = FloatArray(n) { randomSpeed() }
+    }
+
+    override fun renderHsv(ctx: RenderContext) {
+        val p = ctx.p
+        val newCycle = 1f / p.f("density").coerceAtLeast(0.00001f)
+        if (newCycle != cycle) {
+            // Every LED stays as far through its cycle as it was.
+            for (i in 0 until n) phase[i] *= newCycle / cycle
+            cycle = newCycle
+        }
+        val twinkleSeconds = 0.256f * 2f.pow(7 - 6 * p.f("speed"))
+        val speedBoost = (2f.pow(7 * p.f("speed_reactivity")) - 1) / 2
+        val pw = power.update(ctx.audio.power(p.s("frequency_range")))
+        val elapsed = ctx.dt * (1 + pw * speedBoost)
+        val darkPhase = (cycle - 1) * (1 - p.f("density_reactivity") * pw)
+        val full = 1 + darkPhase
+        val peak = p.f("phase_peak")
+        for (i in 0 until n) {
+            val step = speedMod[i] * elapsed / twinkleSeconds
+            phase[i] += step
+            if (phase[i] > full) {
+                phase[i] = min(phase[i] - full, step) % full
+                hue[i] = FxRandom.source.nextFloat()
+                speedMod[i] = randomSpeed()
+            }
+            val ph = phase[i]
+            h[i] = hue[i]; s[i] = 1f
+            v[i] = when {
+                ph >= 1f -> 0f
+                ph <= peak -> if (peak <= 0f) 1f else ph / peak
+                else -> if (peak >= 1f) 1f else (1 - ph) / (1 - peak)
+            }
+        }
+    }
+}
