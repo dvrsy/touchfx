@@ -1,9 +1,9 @@
 # TouchFx features
 
-## Effects (78)
+## Effects (105)
 
 All 40 of LedFx's strip effects, its VU Meter and 13 of its matrix effects are ported from LedFx's
-source; 10 effects come from WLED; the rest are TouchFx's own. The
+source; 37 effects come from WLED; the rest are TouchFx's own. The
 [effect preview](https://dvrsy.github.io/touchfx/effects/) shows them all playing.
 
 | Category | Effects |
@@ -17,7 +17,7 @@ source; 10 effects come from WLED; the rest are TouchFx's own. The
 | No audio | Gradient, Fade, Rainbow, Single Color, Random Flash (random or fixed-rate strobe) |
 | Extras | Ripples, Sparkle, Blend |
 | From WLED | Blink, Blink Rainbow, Bpm, Lightning, Gravfreq, Puddlepeak |
-| Matrix (2D) | Plasma2d, PlasmaWled2d, Concentric, Texter, Equalizer2d, Radial, Waterfall, Bleep, Digital Rain, Game of Life, Flame, Noise, Smoke, Matrix test; from WLED: Blobs, Octopus, Soap, Tartan |
+| Matrix (2D) | Plasma2d, PlasmaWled2d, Concentric, Texter, Equalizer2d, Radial, Waterfall, Bleep, Digital Rain, Game of Life, Flame, Noise, Smoke, Matrix test; from WLED: Blobs, Octopus, Soap, Tartan, Black Hole, Colored Bursts, Crazy Bees, Distortion Waves, DNA, DNA Spiral, Drift, Drift Rose, Firenoise, Frizzles, Funky Plank, Ghost Rider, Hiphotic, Julia, Lissajous, Metaballs, Plasma Ball, Polar Lights, Pulser, Rotozoomer, Sindots, Spaceships, Squared Swirl, Sun Radiation, Swirl, Waverly, Waving Cell |
 
 - **Strobe** fires its whole-light flash and its small flashes on a jump in the bass, each beat,
   any hit or at a steady rate (flashes per second), each chosen on its own.

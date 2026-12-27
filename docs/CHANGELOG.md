@@ -60,7 +60,12 @@
   shapes on each kick; starts again when it dies or repeats), **Flame** (flames in three colours
   for bass, mids and highs; 6 presets), **Noise** (soft drifting clouds of colour that zoom with
   the bass; 3 presets) and **Smoke** (the same with finer, smoky detail; 4 presets).
-- **Effect preview online:** a web page plays all 70 effects on a simulated strip or matrix, made
+- **27 matrix effects from WLED:** Black Hole, Colored Bursts, Crazy Bees, Distortion Waves, DNA,
+  DNA Spiral, Drift, Drift Rose, Firenoise, Frizzles, Ghost Rider, Hiphotic, Julia, Lissajous,
+  Metaballs, Plasma Ball, Polar Lights, Pulser, Rotozoomer, Sindots, Spaceships, Squared Swirl,
+  Sun Radiation and Waving Cell, and the sound-reactive Swirl, Waverly and Funky Plank, with
+  WLED's sliders and options. **Blobs** now follows Palette shift on the XY pad.
+- **Effect preview online:** a web page plays all 105 effects on a simulated strip or matrix, made
   from the app's own effect code: <https://dvrsy.github.io/touchfx/effects/>. The documentation
   is now a website too, at <https://dvrsy.github.io/touchfx/>.
 

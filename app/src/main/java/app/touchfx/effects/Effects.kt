@@ -406,6 +406,74 @@ object Effects {
         EffectInfo("wled_tartan", "Tartan", MATRIX, "WLED: woven, drifting plaid", wledParams(
             speed = "X scale", intensity = "Y scale", custom3 = "Sharpness") + twodParams(),
             audioReactive = false) { WledMatrix(WledTartan()) },
+        EffectInfo("wled_black_hole", "Black Hole", MATRIX, "WLED: dots circling a white centre, leaving trails", wledParams(
+            speed = "Fade rate", intensity = "Outer Y freq.", custom1 = "Outer X freq.", custom2 = "Inner X freq.",
+            custom3 = "Inner Y freq.", check3 = "Blur") + twodParams(), audioReactive = false) { WledMatrix(WledBlackHole()) },
+        EffectInfo("wled_colored_bursts", "Colored Bursts", MATRIX, "WLED: lines of colour sweeping across", wledParams(
+            intensity = "# of lines", custom3 = "Blur", check1 = "Gradient", check2 = "Smear", check3 = "Dots") + twodParams(),
+            audioReactive = false) { WledMatrix(WledColoredBursts()) },
+        EffectInfo("wled_dna", "DNA", MATRIX, "WLED: a turning double helix", wledParams(
+            speed = "Scroll speed", intensity = "Blur", check1 = "Smear", ix = 0) + twodParams(),
+            audioReactive = false) { WledMatrix(WledDna()) },
+        EffectInfo("wled_dna_spiral", "DNA Spiral", MATRIX, "WLED: a spiral of rungs, like DNA", wledParams(
+            speed = "Scroll speed", intensity = "Y frequency", custom1 = "Blur", check1 = "Smear", c1 = 0) + twodParams(),
+            audioReactive = false) { WledMatrix(WledDnaSpiral()) },
+        EffectInfo("wled_drift", "Drift", MATRIX, "WLED: a spinning spiral of colour", wledParams(
+            speed = "Rotation speed", intensity = "Blur", check1 = "Twin", check2 = "Smear", ix = 0) + twodParams(),
+            audioReactive = false) { WledMatrix(WledDrift()) },
+        EffectInfo("wled_firenoise", "Firenoise", MATRIX, "WLED: flickering fire from noise", wledParams(
+            speed = "X scale", intensity = "Y scale", check1 = "Use the palette") + twodParams(),
+            audioReactive = false, usesGradient = false) { WledMatrix(WledFirenoise()) },
+        EffectInfo("wled_frizzles", "Frizzles", MATRIX, "WLED: dots weaving soft trails", wledParams(
+            speed = "X frequency", intensity = "Y frequency", custom1 = "Blur", check1 = "Smear") + twodParams(),
+            audioReactive = false) { WledMatrix(WledFrizzles()) },
+        EffectInfo("wled_hiphotic", "Hiphotic", MATRIX, "WLED: waves of colour flowing through each other", wledParams(
+            speed = "X scale", intensity = "Y scale", custom3 = "Slowness") + twodParams(),
+            audioReactive = false) { WledMatrix(WledHiphotic()) },
+        EffectInfo("wled_julia", "Julia", MATRIX, "WLED: a changing Julia set fractal", wledParams(
+            speed = null, intensity = "Detail (max steps)", custom1 = "Drift left/right", custom2 = "Drift up/down",
+            custom3 = "Zoom out/in", check1 = "Blur", ix = 24) + twodParams(), audioReactive = false) { WledMatrix(WledJulia()) },
+        EffectInfo("wled_lissajous", "Lissajous", MATRIX, "WLED: a turning Lissajous curve", wledParams(
+            speed = "X frequency", intensity = "Fade rate", custom1 = "Blur", custom3 = "Speed", check1 = "Smear", c1 = 0) + twodParams(),
+            audioReactive = false) { WledMatrix(WledLissajous()) },
+        EffectInfo("wled_metaballs", "Metaballs", MATRIX, "WLED: three blobs that melt into each other", wledParams() + twodParams(),
+            audioReactive = false) { WledMatrix(WledMetaballs()) },
+        EffectInfo("wled_plasma_ball", "Plasma Ball", MATRIX, "WLED: wobbling lines like a plasma lamp", wledParams(
+            custom1 = "Fade", custom2 = "Blur") + twodParams(), audioReactive = false) { WledMatrix(WledPlasmaBall()) },
+        EffectInfo("wled_polar_lights", "Polar Lights", MATRIX, "WLED: northern lights drifting across", wledParams(
+            intensity = "Scale", check1 = "Flip palette") + twodParams(), audioReactive = false) { WledMatrix(WledPolarLights()) },
+        EffectInfo("wled_pulser", "Pulser", MATRIX, "WLED: a dot drawing a heartbeat line", wledParams(
+            intensity = "Blur") + twodParams(), audioReactive = false) { WledMatrix(WledPulser()) },
+        EffectInfo("wled_sindots", "Sindots", MATRIX, "WLED: dots running on sine paths", wledParams(
+            intensity = "Dot distance", custom1 = "Fade rate", custom2 = "Blur", check1 = "Smear") + twodParams(),
+            audioReactive = false) { WledMatrix(WledSindots()) },
+        EffectInfo("wled_squared_swirl", "Squared Swirl", MATRIX, "WLED: three dots swirling with soft trails", wledParams(
+            speed = null, intensity = "Fade", custom3 = "Blur") + twodParams(), audioReactive = false) { WledMatrix(WledSquaredSwirl()) },
+        EffectInfo("wled_sun_radiation", "Sun Radiation", MATRIX, "WLED: a glowing, bumpy sun in fire colours", wledParams(
+            speed = "Variance", intensity = "Brightness") + twodParams(), audioReactive = false, usesGradient = false) { WledMatrix(WledSunRadiation()) },
+        EffectInfo("wled_spaceships", "Spaceships", MATRIX, "WLED: dots flying one way, leaving trails", wledParams(
+            intensity = "Blur", check1 = "Smear") + twodParams(), audioReactive = false) { WledMatrix(WledSpaceships()) },
+        EffectInfo("wled_crazy_bees", "Crazy Bees", MATRIX, "WLED: bees flying from flower to flower", wledParams(
+            intensity = "Blur", check1 = "Smear", ix = 0) + twodParams(), audioReactive = false) { WledMatrix(WledCrazyBees()) },
+        EffectInfo("wled_ghost_rider", "Ghost Rider", MATRIX, "WLED: a white rider trailing coloured sparks", wledParams(
+            speed = "Fade rate", intensity = "Blur") + twodParams(), audioReactive = false) { WledMatrix(WledGhostRider()) },
+        EffectInfo("wled_drift_rose", "Drift Rose", MATRIX, "WLED: a pulsing rose of dots", wledParams(
+            speed = "Fade", intensity = "Blur", check1 = "Smear") + twodParams(), audioReactive = false) { WledMatrix(WledDriftRose()) },
+        EffectInfo("wled_rotozoomer", "Rotozoomer", MATRIX, "WLED: a turning, zooming plasma", wledParams(
+            intensity = "Scale", check1 = "Alt") + twodParams(), audioReactive = false) { WledMatrix(WledRotozoomer()) },
+        EffectInfo("wled_distortion_waves", "Distortion Waves", MATRIX, "WLED: rippling colour from three moving centres", wledParams(
+            intensity = "Scale", check1 = "Fill", check2 = "Zoom", check3 = "Alt") +
+            BoolParam("own_colours", "WLED's own colours (no palette)", false) + twodParams(),
+            audioReactive = false) { WledMatrix(WledDistortionWaves()) },
+        EffectInfo("wled_waving_cell", "Waving Cell", MATRIX, "WLED: waving bands of colour", wledParams(
+            intensity = "Blur", custom1 = "Amplitude 1", custom2 = "Amplitude 2", custom3 = "Amplitude 3", check2 = "Flow", ix = 0) +
+            twodParams(), audioReactive = false) { WledMatrix(WledWavingCell()) },
+        EffectInfo("wled_swirl", "Swirl", MATRIX, "WLED: mirrored dots swirling, brighter when it is louder", wledParams(
+            intensity = "Sensitivity", custom1 = "Blur", ix = 64) + twodParams()) { WledMatrix(WledSwirl()) },
+        EffectInfo("wled_waverly", "Waverly", MATRIX, "WLED: noise bars from top and bottom that grow with the volume", wledParams(
+            speed = "Amplification", intensity = "Sensitivity", check3 = "Blur", ix = 64) + twodParams()) { WledMatrix(WledWaverly()) },
+        EffectInfo("wled_funky_plank", "Funky Plank", MATRIX, "WLED: the frequency bands scroll down the matrix", wledParams(
+            speed = "Scroll speed", custom1 = "# of bands") + twodParams(), usesGradient = false) { WledMatrix(WledFunkyPlank()) },
 
         EffectInfo("touch_plasma2d", "Touch Plasma 2d", TOUCH, "A flowing plasma you move live with your fingers",
             touchPlasmaParams() + roll + rollBass + twodParams(), audioReactive = false, touchHint = PLASMA_HINT, is2d = true) { TouchPlasma2d() },

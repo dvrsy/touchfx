@@ -30,8 +30,8 @@ TouchFx's own.
 
 ## WLED
 
-Blink, Blink Rainbow, Bpm, Lightning, Gravfreq, Puddlepeak, Blobs, Octopus, Soap and Tartan and
-their helper functions (`effects/Wled.kt`) are ported from [WLED](https://github.com/wled/WLED),
+The 37 WLED effects (Blink, Blink Rainbow, Bpm, Lightning, Gravfreq, Puddlepeak and the matrix
+effects listed below) and their helper functions (`effects/Wled.kt`) are ported from [WLED](https://github.com/wled/WLED),
 © 2016-present Christian Schwinne and individual WLED contributors, licensed under the EUPL v. 1.2
 or later and used here under the GPL-3.0 via the EUPL's compatibility clause. Effect authors as
 WLED credits them:
@@ -43,7 +43,24 @@ WLED credits them:
 | Octopus | Stepko and Sutaburosu, adapted by @blazoncek |
 | Soap | Stepko (idea by Stefan Petrick), adapted by @blazoncek, optimised by @dedehai |
 | Tartan | Elliott Kember, modified by Andrew Tuline |
+| Black Hole, Drift, Frizzles, Plasma Ball | Stepko, modified by Andrew Tuline (Plasma Ball optimised by softhack007) |
+| Colored Bursts, DNA Spiral, Hiphotic, Pulser, Sindots, Sun Radiation | ldirko, modified by Andrew Tuline |
+| DNA | ldirko, updated by Preyy, WLED conversion by Andrew Tuline |
+| Firenoise, Julia, Lissajous | Andrew Tuline |
+| Metaballs | Stefan Petrick, adapted by Andrew Tuline |
+| Polar Lights | Kostyantyn Matviyevskyy, modified by Andrew Tuline and @dedehai |
+| Squared Swirl, Swirl | Mark Kriegsman, modified by Andrew Tuline |
+| Waverly | Stepko, modified by Andrew Tuline |
+| Spaceships, Ghost Rider | stepko, adapted by Blaz Kristan |
+| Crazy Bees, Drift Rose | stepko, adapted by Blaz Kristan, improved by @dedehai |
+| Rotozoomer | ldirko, adapted by Blaz Kristan |
+| Distortion Waves | ldirko |
+| Waving Cell | Stepko, adapted by @blazoncek, improved by @dedehai |
+| Funky Plank | adapted by Will Tatam |
 | Blink, Blink Rainbow, Bpm, Lightning | WLED contributors |
+
+Many of the matrix effects first appeared on the Soulmate Lights editor
+(editor.soulmatelights.com). `wu_pixel` (soft pixels) is by u/sutaburosu.
 
 The Audio Sync packets (`engine/AudioSync.kt`) follow the packet layout and frequency channels
 of WLED's AudioReactive usermod (`audio_reactive.h`); the code is TouchFx's own.

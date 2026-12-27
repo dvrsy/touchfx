@@ -67,7 +67,7 @@ class WledTest {
     @Test
     fun everyWledEffectRendersAtAnySize() {
         val wled = Effects.all.filter { it.id.startsWith("wled_") }
-        assertEquals(10, wled.size)
+        assertEquals(37, wled.size)
         for (info in wled) {
             val sizes = if (info.is2d) listOf(1 to 1, 8 to 8, 32 to 16, 16 to 3) else listOf(1 to 1, 2 to 1, 60 to 1, 300 to 1)
             for ((w, h) in sizes) {
@@ -102,5 +102,28 @@ class WledTest {
         fun lit(volume: Float) = run("wled_gravfreq", 100, 2.0, settings = mapOf("intensity" to 255)) { frame(volume = volume) }
             .last().count { it != 0 }
         assertTrue("louder = longer bar: ${lit(0.3f)} vs ${lit(0.9f)}", lit(0.9f) > lit(0.3f) + 10)
+    }
+
+    @Test
+    fun perlin8LikeWledUsesTheByteRangeSmoothly() {
+        val two = (0 until 3000).map { WledMath.perlin8(it * 7, 999) }
+        val three = (0 until 3000).map { WledMath.perlin8(it * 7, 999, 4242) }
+        for (v in listOf(two, three)) {
+            assertTrue(v.all { it in 0..255 })
+            assertTrue("varies: ${v.min()}..${v.max()}", v.max() - v.min() > 120)
+            assertTrue("smooth", v.zipWithNext().all { (a, b) -> kotlin.math.abs(a - b) < 24 })
+        }
+    }
+
+    @Test
+    fun everyWled2dEffectDrawsAndMoves() {
+        val loud = { f: Int -> frame(volume = 0.5f + 0.4f * kotlin.math.sin(f / 7f), kick = f % 30 == 0) }
+        val ids = Effects.all.filter { it.id.startsWith("wled_") && it.category == EffectCategory.MATRIX }.map { it.id }
+        for (id in ids) {
+            val f = run(id, 32 * 16, 4.0, rows = 16, audio = loud)
+            val lit = f.drop(60).map { img -> img.count { it != 0 } }.average()
+            assertTrue("$id lights something: $lit", lit >= 3)
+            assertTrue("$id moves", !f[120].contentEquals(f[239]))
+        }
     }
 }
