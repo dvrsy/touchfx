@@ -20,6 +20,10 @@
   way that made the picture jump further the longer TouchFx had run; after an hour Crawler was
   noise. Crawler's **Chop** now also does what it says: the bright bands move over all the
   colours, so Crawler looks more colourful than before (as in LedFx).
+- **WLED's own page in the app:** its settings menu no longer collapses to nothing on some
+  phones, settings pages keep their layout whatever the system font size (pinch to zoom), the
+  phone's dark mode no longer hides text, and the keyboard no longer covers the field you type in.
+  Thanks to LedFx Mobile, where these fixes come from.
 - **Effect preview online:** a web page plays all 70 effects on a simulated strip or matrix, made
   from the app's own effect code: <https://dvrsy.github.io/touchfx/effects/>. The documentation
   is now a website too, at <https://dvrsy.github.io/touchfx/>.
