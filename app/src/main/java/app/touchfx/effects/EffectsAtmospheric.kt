@@ -129,7 +129,7 @@ internal class Fire : HsvEffect() {
         for (i in 0 until n) {
             h[i] = min(1f, heat[i] * heat[i]) * 0.1f + shift
             s[i] = 1 - (heat[i] - 1) * 2
-            v[i] = heat[i]
+            v[i] = heat[i] * 2 // as LedFx: twice the heat, clipped at 1 (orange with white tips)
         }
     }
 }

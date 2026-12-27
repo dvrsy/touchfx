@@ -377,7 +377,7 @@ internal class ScanMulti : Effect() {
                 if (pos[k] > n - widthPx) { returning[k] = true; pos[k] = (n - widthPx).toFloat() }
                 if (pos[k] < 0) { returning[k] = false; pos[k] = 0f }
             } else {
-                if (pos[k] > n) pos[k] = 0f
+                if (pos[k] > n) pos[k] %= n.toFloat() // go on where the round left off (LedFx #2871)
                 if (pos[k] < 0) returning[k] = false
             }
             var c = if (p.b("use_grad")) ctx.gradWrap(pos[k] / n) else colors[k]

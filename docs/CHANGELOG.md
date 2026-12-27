@@ -30,6 +30,13 @@
   New **Fixed sensitivity** switch: a set level instead of the automatic gain, so background noise
   isn't raised to full. Energy's bars are no longer stretched 1.6 times (they filled the strip
   too easily). Thanks to LedFx Mobile 0.4.4, where this comes from.
+- **Effect fixes from LedFx:** **Fire** is orange with white tips and brighter, as in LedFx (it
+  was drawn at half its brightness). **Equalizer2d** is dark in silence (its bottom row stayed lit)
+  and its bars are as tall as their volume, no longer one row taller. **Concentric** with a
+  Gradient scale below 1 repeats its rings instead of showing one colour. **Scan Multi** without
+  Bounce goes on where a round ends instead of jumping back to the start. **Bands, Bands Matrix
+  and Equalizer** show levels on lights with only a few LEDs: the LED at the end of a band is as
+  bright as the band reaches into it.
 - **Effect preview online:** a web page plays all 70 effects on a simulated strip or matrix, made
   from the app's own effect code: <https://dvrsy.github.io/touchfx/effects/>. The documentation
   is now a website too, at <https://dvrsy.github.io/touchfx/>.

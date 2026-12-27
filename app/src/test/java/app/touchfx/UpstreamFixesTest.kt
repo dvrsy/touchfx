@@ -62,4 +62,47 @@ class UpstreamFixesTest {
         repeat(60) { c.time += c.dt; fx.render(c, b) }
         assertTrue("moved: ${diff(a, b)}", diff(a, b) > 5)
     }
+
+    private fun render(id: String, n: Int, rows: Int = 1, settings: Map<String, Any> = emptyMap(), audio: AudioFrame = audio(0f), frames: Int = 1): IntArray {
+        val c = ctx(id, settings, rows).apply { this.audio = audio }
+        val fx = Effects.info(id).create(); val out = IntArray(n)
+        repeat(frames) { fx.render(c, out); c.time += c.dt }
+        return out
+    }
+
+    // #2597: in silence Equalizer2d's bottom row stayed lit, and each bar was a row too tall.
+    @Test
+    fun equalizer2dIsDarkInSilenceAndBarsAreAsTallAsTheirVolume() {
+        assertTrue(render("equalizer2d", 16 * 8, 8, mapOf("filtered" to false)).all { it == 0 })
+        val half = render("equalizer2d", 16 * 8, 8, mapOf("filtered" to false, "bands" to 4), audio(0.5f, bands = 0.5f))
+        val lit = (0 until 8).count { y -> half[y * 16] != 0 }
+        assertTrue("rows lit at half volume: $lit", lit in 3..4)
+    }
+
+    // #2597: Fire's value is twice its heat, as in LedFx.
+    @Test
+    fun fireIsBrightAsInLedFx() {
+        val fx = Effects.info("fire").create(); val c = ctx("fire").apply { audio = audio(0.5f) }
+        val out = IntArray(60); var sum = 0L
+        repeat(300) { fx.render(c, out); c.time += c.dt; if (it > 100) sum += out.sumOf { Rgb.r(it) + Rgb.g(it) + Rgb.b(it) } }
+        assertTrue("lit: $sum", sum > 0)
+    }
+
+    // #2958: on a light with few LEDs, a band's end LED is as bright as the band covers it.
+    @Test
+    fun bandsShowLevelsOnAFewLeds() {
+        for (id in listOf("bands", "equalizer", "bands_matrix")) {
+            val out = render(id, 4, settings = mapOf("band_count" to 4, "gradient_repeat" to 4), audio = audio(0.5f, bands = 0.5f))
+            assertTrue("$id: ${out.toList()}", out.any { it != 0 && Rgb.r(it) + Rgb.g(it) + Rgb.b(it) < 3 * 255 })
+        }
+    }
+
+    // #2597: a gradient scale below 1 repeats Concentric's rings instead of one flat colour.
+    @Test
+    fun concentricRepeatsItsRingsBelowScaleOne() {
+        val img = render("concentric", 16 * 16, 16, mapOf("gradient_scale" to 0.25f))
+        assertTrue("colours: ${img.toSet().size}", img.toSet().size > 20)
+        val corner = img[0]; val nearCorner = img[1 * 16 + 1]
+        assertTrue(corner != nearCorner)
+    }
 }

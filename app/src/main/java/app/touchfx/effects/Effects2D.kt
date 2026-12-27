@@ -258,7 +258,8 @@ class Concentric2d : Effect2D() {
         if (smoothing > 0f) blur2d(d, w, h, smoothing)
         val maxR = kotlin.math.hypot(cx, cy / stretch)
         for (i in d.indices) {
-            val v = if (maxR > 0f) (d[i] / maxR).coerceIn(0f, 1f) else 0f
+            // Above 1 with a gradient scale below 1: the palette repeats (LedFx #2597).
+            val v = if (maxR > 0f) (d[i] / maxR).coerceAtLeast(0f) else 0f
             d[i] = Math.pow(v.toDouble(), 0.9).toFloat()
         }
         dist = d

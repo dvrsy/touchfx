@@ -155,20 +155,22 @@ class Equalizer2d : Effect2D() {
             val bandStart = (w / bands.toFloat() * i).toInt()
             val bandEnd = max(bandStart, (w / bands.toFloat() * (i + 1)).toInt() - 1)
             val vs = (h * volumes[i]).toInt()
+            // A bar is as many rows tall as its volume: none in silence (LedFx #2597).
+            if (vs == 0) continue
             if (mode == "Progressive" || mode == "Stretch") {
                 val bottom: Int; val top: Int
                 if (center) { bottom = max(half - vs / 2, 0); top = min(half + vs / 2, h - 1) }
-                else { bottom = max(h - 1 - vs, 0); top = h - 1 }
+                else { bottom = max(h - vs, 0); top = h - 1 }
                 for (row in bottom..top) {
                     val pos = if (center) abs(row - half).toFloat() / (if (mode == "Stretch") max(vs / 2, 1) else max(half, 1))
-                        else (h - 1 - row).toFloat() / (if (mode == "Stretch") max(vs, 1) else max(h - 1, 1))
+                        else (h - 1 - row).toFloat() / (if (mode == "Stretch") max(vs - 1, 1) else max(h - 1, 1))
                     val c = ctx.grad(pos.coerceIn(0f, 1f))
                     for (x in bandStart..min(bandEnd, w - 1)) img[row * w + x] = c
                 }
             } else if (center) {
                 fillRect(img, w, h, bandStart, half - vs / 2, bandEnd, half + vs / 2, barColors[i])
             } else {
-                fillRect(img, w, h, bandStart, h - 1 - vs, bandEnd, h - 1, barColors[i])
+                fillRect(img, w, h, bandStart, h - vs, bandEnd, h - 1, barColors[i])
             }
             if (peakMarks) {
                 if (center) {
